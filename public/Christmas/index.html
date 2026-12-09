@@ -453,7 +453,10 @@ const voices = {
 const trackPicker = byId('track');
 const musicButton = byId('music');
 const trackStorageKey = 'winter-post.track';
+const musicPreferenceKey = 'winter-post.music';
+let musicEnabled = true;
 try {
+  musicEnabled = sessionStorage.getItem(musicPreferenceKey) !== 'off';
   const saved = sessionStorage.getItem(trackStorageKey);
   if (Object.hasOwn(scores, saved)) trackPicker.value = saved;
 } catch { /* Storage can be disabled for local cards. */ }
@@ -537,43 +540,71 @@ function pauseMusic() {
   updateSoundUI();
 }
 
-async function startMusic() {
+async function startMusic(userAction = false) {
+  if (!musicEnabled || document.hidden || playing) return;
   const token = ++generation;
-  playing = true;
-  updateSoundUI();
   try {
     const Audio = window.AudioContext || window.webkitAudioContext;
     audio ||= new Audio();
     if (audio.state !== 'running') await audio.resume();
     if (token !== generation) return;
+    if (audio.state !== 'running') return;
     master = audio.createGain();
     master.gain.value = .52;
     master.connect(audio.destination);
     const beat = 60 / scores[trackId].bpm;
     origin = audio.currentTime + .035 - resumeBeat * beat;
     scheduledBeat = resumeBeat;
+    playing = true;
+    updateSoundUI();
     schedule();
     byId('sound-status').textContent = '';
   } catch {
     if (token !== generation) return;
     pauseMusic();
-    byId('music-label').textContent = '重试';
-    byId('sound-status').textContent = '暂时无法播放音乐。';
+    if (userAction) {
+      byId('music-label').textContent = '重试';
+      byId('sound-status').textContent = '暂时无法播放音乐。';
+    }
   }
 }
 
-musicButton.onclick = () => playing ? pauseMusic() : startMusic();
+function setMusicEnabled(enabled) {
+  musicEnabled = enabled;
+  try { sessionStorage.setItem(musicPreferenceKey, enabled ? 'on' : 'off'); } catch {}
+}
+
+musicButton.onclick = () => {
+  setMusicEnabled(!playing);
+  if (musicEnabled) startMusic(true);
+  else pauseMusic();
+};
 trackPicker.onchange = () => {
   pauseMusic();
+  setMusicEnabled(true);
   trackId = trackPicker.value;
   notes = arrange(trackId);
   resumeBeat = 0;
   try { sessionStorage.setItem(trackStorageKey, trackId); } catch {}
-  startMusic();
+  startMusic(true);
 };
+
+// A fresh mobile tab may need a real tap before Web Audio can run.
+function startOnInteraction(event) {
+  if (event.target instanceof Element && event.target.closest('.record-player')) return;
+  if (event.type === 'keydown' && !['Enter', ' '].includes(event.key)) return;
+  startMusic();
+}
+document.addEventListener('click', startOnInteraction, true);
+document.addEventListener('keydown', startOnInteraction, true);
 updateSoundUI();
-document.addEventListener('visibilitychange', () => { if (document.hidden && playing) pauseMusic(); });
+startMusic();
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pauseMusic();
+  else startMusic();
+});
 window.addEventListener('pagehide', pauseMusic);
+window.addEventListener('pageshow', event => { if (event.persisted) startMusic(); });
 })();
 </script>
 <script type="text/plain" id="font-licenses">
