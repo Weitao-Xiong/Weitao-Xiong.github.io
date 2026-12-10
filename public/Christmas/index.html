@@ -634,7 +634,7 @@ async function startMusic(userAction = false) {
     if (token !== generation) return;
     if (audio.state !== 'running') return;
     master = audio.createGain();
-    master.gain.value = .65;
+    master.gain.value = 1.3;
     master.connect(audio.destination);
     const beat = 60 / scores[trackId].bpm;
     origin = audio.currentTime + .035 - resumeBeat * beat;
