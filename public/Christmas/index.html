@@ -263,14 +263,13 @@ html[data-delivery="released"] .delivery-note{display:none}
  background:var(--paper);color:var(--pen);border-radius:3px;
  box-shadow:1px 5px 18px #16261f55;overflow:hidden;isolation:isolate;
 }
-.player-header{display:flex;align-items:center;flex:none;padding:8px 7px 0 10px}
+.player-header{display:flex;align-items:center;flex:none;padding:0 7px 0 10px}
 .player-header button{display:flex;align-items:center;justify-content:center;background:transparent;color:inherit;border:0;min-height:44px}
 .player-header button:focus-visible{outline:2px dashed var(--album-focus);outline-offset:-4px}
 .player-header .player-drag{flex:1;min-width:0;justify-content:flex-start;gap:10px;padding:0 4px 0 0;touch-action:none;user-select:none;cursor:grab;text-align:left}
-.player-drag img{display:block;width:42px;height:42px;object-fit:cover;flex:none;transform:rotate(-3deg);border:2px solid var(--album-sleeve);box-shadow:1px 2px 4px #382d2526}
-.player-label{display:flex;flex-direction:column;gap:4px;min-width:0}
+.player-drag img{display:block;width:34px;height:34px;object-fit:cover;flex:none;transform:rotate(-3deg);border:2px solid var(--album-sleeve);box-shadow:1px 2px 4px #382d2526}
+.player-label{display:flex;min-width:0}
 #player-album{font:26px/1 var(--latin);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.player-artist{font:14px/1 var(--latin);color:var(--pencil);white-space:nowrap}
 .dragging .player-drag{cursor:grabbing}
 .player-control{width:44px;padding:0}
 #minimize-player{width:48px;font:15px/1 var(--body);text-decoration:underline;text-underline-offset:4px}
@@ -288,9 +287,9 @@ html[data-delivery="released"] .delivery-note{display:none}
 .player-tools label{display:block;margin:8px 0 2px}
 .player-tools select{display:inline-block;max-width:100%;min-height:44px;font:inherit;color:var(--pen);background:var(--album-sleeve);border:1px solid var(--album-rule);border-radius:2px;padding:4px 8px}
 .compact .player-tools{display:none}
-.compact #apple-player-host:has(iframe){height:92px}
-.compact iframe{transform:translateY(-338px);mix-blend-mode:multiply}
-.has-music-window .frame{margin-bottom:160px}
+.compact #apple-player-host:has(iframe){height:48px}
+.compact iframe{transform:translateY(-380px);mix-blend-mode:multiply}
+.has-music-window .frame{margin-bottom:108px}
 .apple-player.docked{position:absolute;z-index:2;max-width:none;max-height:none;background:transparent;box-shadow:none;border-radius:0;overflow:visible}
 .docked .player-header{justify-content:flex-end;padding:0;min-height:44px}
 .docked .player-drag,.docked #minimize-player{display:none}
