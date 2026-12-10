@@ -278,6 +278,9 @@ html:not(.js) .albums{display:none}
 }
 @media(max-width:350px){.albums{padding:22px 18px 17px}.album-heading h2{font-size:27px}.record-case{width:66px}.album-heading p{font-size:17px}.album-shelf{gap:16px 21px}.album-title{font-size:29px}.album-edition{font-size:13px}.album-note .detail-message{font-size:19px}.album-note .action-row{gap:12px}.album-note .small-link{font-size:16px}}
 @media(prefers-reduced-motion:reduce){.vinyl-disc,.album-sleeve{transition:none}}
+.reply-link{display:inline-flex;align-items:center;gap:8px;color:var(--red);font:18px/1.5 var(--body);min-height:44px;text-decoration:underline;text-underline-offset:5px}
+.reply-link:focus-visible{outline:2px solid var(--red);outline-offset:4px}
+.reply-link .icon{width:20px;height:20px}
 </style>
 </head>
 <body>
@@ -286,6 +289,7 @@ html:not(.js) .albums{display:none}
 <symbol id="star" viewBox="0 0 24 24"><path d="m12 2.7 2.4 6.1 6.7.9-5.1 4.4 1.5 6.5-5.7-3.7-5.7 3.5 1.6-6.5L2.6 9.5l6.8-.7Z"/></symbol>
 <symbol id="moon" viewBox="0 0 24 24"><path d="M19.5 15.6A8.8 8.8 0 0 1 8.5 4a8.9 8.9 0 1 0 11 11.6Z"/></symbol>
 <symbol id="record" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M5.5 12A6.5 6.5 0 0 1 12 5.5m6.5 6.5A6.5 6.5 0 0 1 12 18.5"/></symbol>
+<symbol id="reply-envelope" viewBox="0 0 24 24"><path d="M3 5.5h18v13H3zM3.5 6l8.5 7 8.5-7"/></symbol>
 </svg>
 
 <div class="snow-layer" aria-hidden="true" id="sky-snow"></div>
