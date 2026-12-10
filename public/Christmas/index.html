@@ -533,7 +533,8 @@ const trackStorageKey = 'winter-post.track';
 const musicPreferenceKey = 'winter-post.music';
 let musicEnabled = true;
 try {
-  musicEnabled = sessionStorage.getItem(musicPreferenceKey) !== 'off';
+  // Older "off" values also came from previews. Remember only an explicit pause.
+  musicEnabled = sessionStorage.getItem(musicPreferenceKey) !== 'paused';
   const saved = sessionStorage.getItem(trackStorageKey);
   if (Object.hasOwn(scores, saved)) trackPicker.value = saved;
 } catch { /* Storage can be disabled for local cards. */ }
@@ -654,17 +655,17 @@ async function startMusic(userAction = false) {
 
 function setMusicEnabled(enabled) {
   musicEnabled = enabled;
-  try { sessionStorage.setItem(musicPreferenceKey, enabled ? 'on' : 'off'); } catch {}
+  try { sessionStorage.setItem(musicPreferenceKey, enabled ? 'on' : 'paused'); } catch {}
 }
 
 musicButton.onclick = () => {
-  if (albumStreamOpen) closeApplePlayer();
+  if (albumStreamOpen) closeApplePlayer(false);
   setMusicEnabled(!playing);
   if (musicEnabled) startMusic(true);
   else pauseMusic();
 };
 trackPicker.onchange = () => {
-  if (albumStreamOpen) closeApplePlayer();
+  if (albumStreamOpen) closeApplePlayer(false);
   pauseMusic();
   setMusicEnabled(true);
   trackId = trackPicker.value;
