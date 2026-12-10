@@ -543,6 +543,7 @@ let trackId = trackPicker.value;
 let notes = arrange(trackId);
 let audio = null;
 let master = null;
+let compressor = null;
 let playing = false;
 let generation = 0;
 let timer = 0;
@@ -626,6 +627,13 @@ async function startMusic(userAction = false) {
     const Audio = window.AudioContext || window.webkitAudioContext;
     if (!audio) {
       audio = new Audio();
+      compressor = audio.createDynamicsCompressor();
+      compressor.threshold.value = -4;
+      compressor.knee.value = 0;
+      compressor.ratio.value = 20;
+      compressor.attack.value = 0;
+      compressor.release.value = .28;
+      compressor.connect(audio.destination);
       audio.onstatechange = () => {
         if (playing && audio.state !== 'running') pauseMusic();
       };
@@ -634,8 +642,8 @@ async function startMusic(userAction = false) {
     if (token !== generation) return;
     if (audio.state !== 'running') return;
     master = audio.createGain();
-    master.gain.value = 1.3;
-    master.connect(audio.destination);
+    master.gain.value = 1.4;
+    master.connect(compressor);
     const beat = 60 / scores[trackId].bpm;
     origin = audio.currentTime + .035 - resumeBeat * beat;
     scheduledBeat = resumeBeat;
