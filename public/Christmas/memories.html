@@ -85,7 +85,7 @@ nav{font-size:17px}
 .resize{display:flex;margin:8px auto 0;font-size:17px}
 footer{border-top:1px solid var(--rule);padding-top:12px;color:var(--pencil)}
 #refresh{margin-left:auto}
-#retry,#recover{margin:8px auto 0;display:flex}
+#retry,#recover,#import-local{margin:8px auto 0;display:flex}
 html:has(dialog[open]){overflow:hidden}
 dialog{width:min(93%,650px);padding:20px 28px;max-height:93vh;max-height:93dvh;overscroll-behavior:contain}
 dialog::backdrop{background:var(--overlay)}
@@ -172,8 +172,9 @@ textarea{resize:vertical}
     </header>
     <p id="tip" hidden></p>
     <div id="gallery"></div>
-    <footer><span id="count"></span><button id="refresh">刷新相册</button></footer>
   </section>
+  <footer id="summary" hidden><span id="count"></span><button id="refresh">刷新相册</button></footer>
+  <button id="import-local" hidden></button>
   <input id="files" type="file" accept="image/*" multiple hidden>
   <p role="status" id="status">正在翻开相册…</p>
   <p role="alert" id="error" hidden></p>
@@ -212,20 +213,20 @@ textarea{resize:vertical}
 <script>
 'use strict';
 const ALBUM_API_BASE = 'https://christmas-shared-album.album-worker.workers.dev';
-const albumStore = (() => {
-  const linkKey = window === window.top ? location.hash.slice(1) : '';
-  const error = (message, status = 0) => Object.assign(new Error(message), { status });
-  const missing = () => error('这张照片已经移走了，请刷新相册。', 404);
+const fragment = location.hash.slice(1);
+const linkKey = new URLSearchParams(fragment).get('album') || fragment;
+const error = (message, status = 0) => Object.assign(new Error(message), { status });
+const missing = () => error('这张照片已经移走了，请刷新相册。', 404);
 
-  if (ALBUM_API_BASE) {
+function sharedAlbum() {
     const storageKey = 'christmas.memories.' + ALBUM_API_BASE;
-    const accessMessage = '请先打开你们的专属相册链接，再回来翻相册。';
+    const accessMessage = '请用你们的专属贺卡或相册链接打开。';
     let key = linkKey;
-    if (!key) {
-      try { key = localStorage.getItem(storageKey); } catch {}
-    }
 
     async function request(path = '', method = 'GET', data) {
+      if (!key) {
+        try { key = localStorage.getItem(storageKey); } catch {}
+      }
       if (!/^(?:[A-Za-z0-9_-]{43}|[a-f0-9]{64})$/i.test(key)) {
         throw error(accessMessage, 401);
       }
@@ -240,7 +241,10 @@ const albumStore = (() => {
           body: upload ? data : JSON.stringify(data)
         });
         if (!response.ok) {
-          if (response.status === 401) throw error(accessMessage, 401);
+          if (response.status === 401) {
+            if (!linkKey) key = '';
+            throw error(accessMessage, 401);
+          }
           const result = await response.json().catch(() => null);
           throw error(result?.error || '相册暂时打不开，请稍后再试。', response.status);
         }
@@ -260,16 +264,23 @@ const albumStore = (() => {
         const { photos } = await request();
         if (!Array.isArray(photos)) throw error('相册内容没读完，请再试一次。');
         if (linkKey && location.hash) {
-          try { localStorage.setItem(storageKey, key); } catch {}
-          history.replaceState(history.state, '', location.pathname + location.search);
+          try {
+            localStorage.setItem(storageKey, key);
+            history.replaceState(history.state, '', location.pathname + location.search);
+          } catch {}
         }
         return photos;
       },
       image: id => request('/' + id + '/image'),
-      async add(file, requestId) {
+      async add(file, requestId, original) {
         const form = new FormData();
         form.set('file', file);
         form.set('requestId', requestId);
+        if (original) {
+          form.set('caption', original.caption);
+          form.set('date', original.date);
+          form.set('wide', String(original.wide));
+        }
         return (await request('', 'POST', form)).photo;
       },
       async update(id, changes) {
@@ -280,8 +291,9 @@ const albumStore = (() => {
       },
       async remove(id) { await request('/' + id, 'DELETE'); }
     };
-  }
+}
 
+const localAlbum = (() => {
   // Keep large blobs separate so listing and rearranging only read metadata.
   let connection;
   function openAlbum() {
@@ -304,7 +316,7 @@ const albumStore = (() => {
 
   // Schedule dependent writes during the read callback, inside the same transaction.
   async function transact(mode, read, apply = value => value) {
-    if (linkKey) throw error('共享相册还没开通，请稍后再打开专属链接。', 503);
+    if (!ALBUM_API_BASE && linkKey) throw error('共享相册还没开通，请稍后再打开专属链接。', 503);
     try {
       connection ??= openAlbum();
       const db = await connection;
@@ -337,6 +349,11 @@ const albumStore = (() => {
   return {
     shared: false,
     list: () => transact('readonly', readAll),
+    markImported(id) {
+      return transact('readwrite', photos => photos.get(id), (photo, photos) => {
+        if (photo) photos.put({...photo, imported: true});
+      });
+    },
     image(id) {
       return transact('readonly', (_, images) => images.get(id), blob => {
         if (!blob) throw missing();
@@ -389,6 +406,7 @@ const albumStore = (() => {
   };
 })();
 
+const albumStore = ALBUM_API_BASE ? sharedAlbum() : localAlbum;
 const el = id => document.getElementById(id);
 const gallery = el('gallery');
 const viewer = el('viewer');
@@ -451,7 +469,20 @@ function refresh() {
     selected = null;
     render();
     message('status', '');
+    if (albumStore.shared) await offerImport();
   }, refresh);
+}
+
+async function offerImport() {
+  const button = el('import-local');
+  const originals = await localAlbum.list().catch(() => []);
+  const pending = originals.filter(photo => !photo.imported);
+  button.hidden = !pending.length;
+  button.textContent = '将本机的 ' + pending.length + ' 张照片加入共享相册';
+  button.onclick = () => {
+    if (!confirm('这 ' + pending.length + ' 张照片和说明将对你们两人可见。本机仍会保留一份。确认加入吗？')) return;
+    upload(pending.map(original => ({id: original.id, original})));
+  };
 }
 
 function formattedDate(date) {
@@ -539,6 +570,7 @@ function render() {
   if (photos.length < 2) arranging = false;
   el('cover').hidden = photos.length > 0;
   el('book').hidden = photos.length === 0;
+  el('summary').hidden = !albumStore.shared && !photos.length;
   el('layout').hidden = photos.length < 2;
   el('layout').textContent = arranging ? '完成排版' : '调整排版';
   el('layout').setAttribute('aria-pressed', String(arranging));
@@ -625,16 +657,18 @@ function upload(items) {
     for (const [index, item] of items.entries()) {
       message('status', '正在放入第 ' + (index + 1) + ' 张，共 ' + items.length + ' 张…');
       try {
-        const file = await photoFile(item.file);
-        const photo = await albumStore.add(file, item.id);
+        const file = item.original ? await localAlbum.image(item.id) : await photoFile(item.file);
+        const photo = await albumStore.add(file, item.id, item.original);
         if (!photosById.has(photo.id)) photos.push(photo);
         render();
+        if (item.original) await localAlbum.markImported(item.id);
       } catch (reason) {
         lastError = reason;
         failed.push(item);
       }
     }
     message('status', '');
+    if (items[0].original) await offerImport();
     if (failed.length) {
       const error = new Error('有 ' + failed.length + ' 张没放进来。' + lastError.message);
       showError(error, () => upload(failed));
@@ -734,6 +768,10 @@ el('layout').onclick = toggleLayout;
 el('refresh').onclick = refresh;
 el('mode').textContent = albumStore.shared ? '两人共享' : '仅保存在此浏览器';
 if (embedded) {
+  window.addEventListener('message', event => {
+    if (event.source !== parent || event.origin !== location.origin || event.data?.type !== 'refresh-memories') return;
+    if (albumStore.shared && !viewer.open && !arranging && el('retry').hidden) refresh();
+  });
   el('back').onclick = event => {
     event.preventDefault();
     parent.postMessage({type: 'close-memories'}, '*');
