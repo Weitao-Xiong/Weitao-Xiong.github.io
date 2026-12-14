@@ -1,0 +1,22 @@
+{
+  "name": "christmas-shared-album",
+  "main": "src/index.js",
+  "compatibility_date": "2025-11-01",
+  "workers_dev": true,
+  "vars": {
+    "ALBUM_TOKEN_SHA256": "REPLACE_WITH_SHA256_HEX"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "christmas-album",
+      "database_id": "REPLACE_WITH_D1_DATABASE_ID"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "PHOTOS",
+      "bucket_name": "christmas-album-photos"
+    }
+  ]
+}
