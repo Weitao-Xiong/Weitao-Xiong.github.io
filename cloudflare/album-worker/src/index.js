@@ -88,6 +88,8 @@ async function uploadPhoto(request, env) {
   const file = form.get("file");
   const caption = form.get("caption") ?? "";
   const date = form.get("date") ?? "";
+  const wide = form.get("wide") ?? "0";
+  if (wide !== "0" && wide !== "1") throw new HttpError(400, "照片宽度无效。");
   const requestId = form.get("requestId");
   checkMetadata(caption, date);
   await checkImage(file);
@@ -105,14 +107,14 @@ async function uploadPhoto(request, env) {
   // Concurrent retries use independent object keys. Only one row wins request_id.
   const id = crypto.randomUUID();
   const key = imageKey(id);
-  await env.PHOTOS.put(key, file, { httpMetadata: { contentType: file.type } });
+  await env.PHOTOS.put(key, file.stream(), { metadata: { contentType: file.type } });
   let photo;
   try {
     photo = await env.DB.prepare(
-      "INSERT INTO photos (id, request_id, caption, date, position) " +
-      "VALUES (?, ?, ?, ?, (SELECT COALESCE(MAX(position), -1) + 1 FROM photos)) " +
+      "INSERT INTO photos (id, request_id, caption, date, wide, position) " +
+      "VALUES (?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position), -1) + 1 FROM photos)) " +
       "ON CONFLICT(request_id) DO NOTHING RETURNING " + FIELDS
-    ).bind(id, requestId, caption, date).first();
+    ).bind(id, requestId, caption, date, Number(wide)).first();
   } catch (error) {
     // If D1 committed before the connection failed, keep the referenced image.
     const saved = await env.DB.prepare("SELECT " + FIELDS + " FROM photos WHERE id = ?")
@@ -169,10 +171,14 @@ async function route(request, env) {
 
   if (match[2] && method === "GET") {
     const row = await env.DB.prepare("SELECT id FROM photos WHERE id = ?").bind(id).first();
-    const object = row && await env.PHOTOS.get(imageKey(id));
-    if (!object) throw new HttpError(404, "找不到这张照片。");
-    return new Response(object.body, {
-      headers: { "Content-Type": object.httpMetadata.contentType },
+    if (!row) throw new HttpError(404, "找不到这张照片。");
+    // A new image may still be propagating to this region after its D1 row appears.
+    const { value, metadata } = await env.PHOTOS.getWithMetadata(imageKey(id), {
+      type: "stream", cacheTtl: 30,
+    });
+    if (!value) throw new HttpError(503, "照片正在同步，请稍后再试。");
+    return new Response(value, {
+      headers: { "Content-Type": metadata.contentType },
     });
   }
   if (!match[2] && method === "PATCH") {
@@ -194,7 +200,7 @@ async function route(request, env) {
   }
   if (!match[2] && method === "DELETE") {
     await env.DB.prepare("DELETE FROM photos WHERE id = ?").bind(id).run();
-    // Always retry R2 cleanup, even when a previous request removed the D1 row.
+    // Retry storage cleanup even when a previous request removed the D1 row.
     await env.PHOTOS.delete(imageKey(id));
     return Response.json({ ok: true });
   }

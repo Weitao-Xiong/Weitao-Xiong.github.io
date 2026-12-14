@@ -1,18 +1,21 @@
 # 两个人的相册
 
-GitHub Pages 提供页面，Cloudflare Worker 校验访问密钥，D1 保存顺序、说明和日期，R2 私有桶保存图片。拿到完整链接的人可以查看、增加、编辑和删除照片。
+GitHub Pages 提供页面，Cloudflare Worker 校验访问密钥，D1 保存顺序、说明和日期，Workers KV 保存图片。拿到完整链接的人可以查看、增加、编辑和删除照片。
 
 ## 开通共享
 
-在 Cloudflare 账户中启用 R2，保持存储桶私有。在本目录运行以下命令，创建资源时如有自动写配置的提示，沿用 `wrangler.jsonc` 中已有的绑定名 `DB` 和 `PHOTOS`。
+首次搭建新相册时，在本目录运行以下命令。已有相册可直接使用 `wrangler.jsonc` 中的资源绑定。
+
+Workers KV 免费计划包含 1 GB 存储空间和每天 1,000 次写入。新照片在其他地区可能要超过一分钟才显示。
 
 ```sh
 npx wrangler login
 npx wrangler d1 create christmas-album
-npx wrangler r2 bucket create christmas-album-photos
+npx wrangler kv namespace create christmas-album-photos
+cp wrangler.jsonc wrangler.local.jsonc
 ```
 
-把返回的数据库 UUID 填入 `wrangler.jsonc` 的 `database_id`。在自己的电脑上运行一次以下命令，生成一把独立的 256 位密钥和对应的摘要。
+从 `wrangler.jsonc` 复制一份 `wrangler.local.jsonc`。将数据库 UUID 填入本地文件的 `DB.database_id`，将 KV 命名空间 ID 填入 `PHOTOS.id`，并把密钥摘要填入 `ALBUM_TOKEN_SHA256`。本地文件已排除在 Git 之外。
 
 ```sh
 node -e 'const c = require("node:crypto"); const key = c.randomBytes(32).toString("base64url"); console.log("链接密钥", key); console.log("ALBUM_TOKEN_SHA256", c.createHash("sha256").update(key).digest("hex"))'
@@ -21,8 +24,8 @@ node -e 'const c = require("node:crypto"); const key = c.randomBytes(32).toStrin
 配置文件的 `ALBUM_TOKEN_SHA256` 只填第二行的 64 位十六进制摘要。第一行的密钥只用于私人分享链接的 `#` 片段和浏览器本地存储，切勿写进代码、配置文件或提交记录。
 
 ```sh
-npx wrangler d1 migrations apply christmas-album --remote
-npx wrangler deploy
+npx wrangler --config wrangler.local.jsonc d1 migrations apply christmas-album --remote
+npx wrangler --config wrangler.local.jsonc deploy
 ```
 
 将输出的完整 HTTPS 域名（例如 `https://christmas-shared-album.<子域名>.workers.dev`）填到 `public/Christmas/memories.html` 的 `ALBUM_API_BASE`，去掉末尾斜杠。更新 GitHub Pages 后，使用带密钥的相册链接分享给对方。更换密钥时，更新摘要并重新部署 Worker，旧链接随即失效。

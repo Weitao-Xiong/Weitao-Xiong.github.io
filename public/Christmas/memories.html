@@ -211,7 +211,7 @@ textarea{resize:vertical}
 </dialog>
 <script>
 'use strict';
-const ALBUM_API_BASE = '';
+const ALBUM_API_BASE = 'https://christmas-shared-album.album-worker.workers.dev';
 const albumStore = (() => {
   const linkKey = window === window.top ? location.hash.slice(1) : '';
   const error = (message, status = 0) => Object.assign(new Error(message), { status });
@@ -461,7 +461,7 @@ function formattedDate(date) {
 }
 
 // A single authenticated image URL is shared by a print and its full-size view.
-async function loadImage(id) {
+async function loadImage(id, retry = 0) {
   const print = photosById.get(id);
   if (!print || print.loading || print.url) return;
   print.loading = true;
@@ -475,7 +475,13 @@ async function loadImage(id) {
     await img.decode();
     img.alt = print.note.textContent || '相册里的照片';
     if (current === id) el('full').src = print.url;
-  } catch {
+  } catch (reason) {
+    if (!print.node.isConnected) return;
+    if (reason.status === 503 && retry < 2) {
+      img.alt = '照片正在同步…';
+      setTimeout(() => loadImage(id, retry + 1), 31000);
+      return;
+    }
     URL.revokeObjectURL(print.url);
     print.url = null;
     img.removeAttribute('src');
@@ -546,6 +552,7 @@ function render() {
     const {id, date, caption, wide} = photo;
     if (!photosById.has(id)) photosById.set(id, makePrint(id));
     const print = photosById.get(id);
+    if (!print.url && !print.loading) nearby.observe(print.node);
     print.node.classList.toggle('wide', !!wide);
     const solo = !wide && !halfRow && photos.length > 1 && (index === photos.length - 1 || !!photos[index + 1].wide);
     print.node.classList.toggle('solo', solo);
