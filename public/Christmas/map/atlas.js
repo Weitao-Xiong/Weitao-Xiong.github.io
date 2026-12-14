@@ -1,4 +1,5 @@
 import './leaflet/leaflet.js';
+import {setupSearch} from './search.js';
 
 const L = window.L;
 const el = id => document.getElementById(id);
@@ -41,7 +42,7 @@ async function readMap(name) {
   return response.json();
 }
 
-// Labels and searches stay in the album. Only street-level views need remote tiles.
+// City labels use the bundled data. Only street-level views need remote tiles.
 function addPaperMap(map, earth, regions, cities, pins, markPoint) {
   const coast = {interactive: false, weight: 1, color: '#90a991', fillColor: '#f4ebcf', fillOpacity: 1};
   const paper = L.layerGroup([
@@ -93,6 +94,7 @@ function addPaperMap(map, earth, regions, cities, pins, markPoint) {
     const size = map.getSize();
     const area = el('atlas').dataset.area;
     const global = map.getZoom() < 2.2;
+    const interactive = !global && map.getZoom() < streetZoom;
     const labels = global ? continents : cities[area] || cities.world;
     for (const [name, lat, lng] of labels) {
       const point = [lat, lng];
@@ -109,7 +111,7 @@ function addPaperMap(map, earth, regions, cities, pins, markPoint) {
       text.textContent = name;
       const className = global ? 'continent' : reverse ? 'town reverse' : 'town';
       const icon = L.divIcon({html: text, className, iconSize: [width, 24], iconAnchor: [x - left, 12]});
-      L.marker(point, {icon, keyboard: false, interactive: !global, pane: 'shadowPane'}).addTo(towns)
+      L.marker(point, {icon, keyboard: false, interactive, pane: 'shadowPane'}).addTo(towns)
         .on('click', () => markPoint({lat, lng}, name));
     }
   }
@@ -120,60 +122,10 @@ function addPaperMap(map, earth, regions, cities, pins, markPoint) {
   return {highlight, drawCities};
 }
 
-function setupSearch(cities, map, markPoint) {
-  const input = el('query');
-  const results = el('matches');
-  const normalize = name => name.trim().replaceAll('臺', '台').replace(/市$/, '');
-  function close() {
-    results.hidden = true;
-    results.replaceChildren();
-  }
-  function showMatches() {
-    const term = normalize(input.value);
-    close();
-    if (!term) return;
-    const matches = cities.filter(([name]) => normalize(name).includes(term));
-    matches.sort(([a], [b]) => a.indexOf(term) - b.indexOf(term) || a.length - b.length);
-    if (!matches.length) results.textContent = '试试附近的城市，或在地图上点选位置。';
-    for (const [name, lat, lng] of matches.slice(0, 5)) {
-      const choice = document.createElement('button');
-      choice.type = 'button';
-      choice.textContent = name;
-      choice.onclick = () => {
-        close();
-        input.value = '';
-        input.blur();
-        map.setView([lat, lng], 10, {animate: false});
-        markPoint({lat, lng}, name);
-      };
-      results.append(choice);
-    }
-    results.hidden = false;
-  }
-  input.oninput = input.onfocus = showMatches;
-  el('search-city').onsubmit = event => {
-    event.preventDefault();
-    results.querySelector('button')?.click();
-  };
-  el('search-city').onkeydown = event => {
-    if (event.key !== 'Escape') return;
-    event.preventDefault();
-    close();
-    input.blur();
-  };
-  document.addEventListener('pointerdown', event => {
-    if (!el('search-city').contains(event.target)) close();
-  });
-  return () => {
-    input.value = '';
-    close();
-  };
-}
-
 function pinIcon(name, active, draft) {
   const content = document.createElement('div');
   content.innerHTML = '<svg viewBox="0 0 32 42" aria-hidden="true"><path d="M16 40C12 32 2 24 2 16a14 14 0 1 1 28 0c0 9-9 17-14 24Z"/><path d="M16 23c-10-6-8-12-4-12 2 0 3 1 4 3 1-2 2-3 4-3 4 0 6 6-4 12Z"/></svg>';
-  if (name) {
+  if (name || draft) {
     const label = document.createElement('span');
     label.textContent = name;
     content.append(label);
@@ -183,7 +135,9 @@ function pinIcon(name, active, draft) {
 }
 
 export async function createAtlas({selectPlace, markPoint, showPlaceList, changeArea}) {
-  const [earth, regions, cities] = await Promise.all([readMap('earth.json'), readMap('regions.json'), readMap('cities.json')]);
+  const [earth, regions, cities, landmarks] = await Promise.all([
+    readMap('earth.json'), readMap('regions.json'), readMap('cities.json?v=2'), readMap('landmarks.json').catch(() => [])
+  ]);
   cities.world = Object.values(cities).flat();
   const map = L.map('atlas', {
     preferCanvas: true, zoomControl: false, attributionControl: false,
@@ -194,12 +148,21 @@ export async function createAtlas({selectPlace, markPoint, showPlaceList, change
   L.control.attribution({prefix: false}).addTo(map);
   const pins = L.layerGroup().addTo(map);
   const {highlight, drawCities} = addPaperMap(map, earth, regions, cities, pins, markPoint);
-  const resetSearch = setupSearch(cities.world, map, pointAt);
   let places = [];
   let inArea = [];
   let selected;
   let pending;
+  const resetSearch = setupSearch(cities.world, landmarks, () => pending ? [] : places, result => {
+    const {lat, lng, name, id, zoom} = result;
+    map.setView([lat, lng], zoom, {animate: false});
+    if (id) selectPlace(id);
+    else pointAt({lat, lng}, name);
+  });
   const areaButtons = el('areas').querySelectorAll('button');
+  el('place-name').addEventListener('input', event => {
+    const label = el('atlas').querySelector('.draft-pin span');
+    if (label) label.textContent = event.target.value.trim();
+  });
 
   function displayArea(area) {
     el('atlas').dataset.area = area;
@@ -300,7 +263,7 @@ export async function createAtlas({selectPlace, markPoint, showPlaceList, change
     }
     if (pending) {
       L.marker([pending.lat, pending.lng], {
-        icon: pinIcon('', false, true), interactive: false, keyboard: false, zIndexOffset: 2000
+        icon: pinIcon(el('place-name').value, false, true), interactive: false, keyboard: false, zIndexOffset: 2000
       }).addTo(pins);
     }
   }
