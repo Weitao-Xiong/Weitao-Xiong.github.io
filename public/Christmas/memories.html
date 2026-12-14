@@ -92,6 +92,7 @@ dialog::backdrop{background:var(--overlay)}
 dialog[open]{animation:open-print .24s ease-out}
 @keyframes open-print{from{transform:translateY(9px) rotate(-1deg);opacity:.75}}
 #full{display:block;object-fit:contain;width:100%;max-height:58vh;max-height:58dvh;margin:12px auto}
+#viewer:has(#confirm:not([hidden])) #full{max-height:36dvh}
 #counter{font-variant-numeric:tabular-nums}
 #description{white-space:pre-wrap;overflow-wrap:anywhere;font-size:20px}
 #when{font-size:17px;color:var(--pencil)}
@@ -182,7 +183,11 @@ textarea{resize:vertical}
   <noscript>请在浏览器中打开 JavaScript 来使用相册。</noscript>
 </main>
 <dialog id="viewer" aria-label="照片详情">
-  <div class="row"><span id="counter"></span><button id="close">回到相册</button></div>
+  <div class="row">
+    <button id="close">回到相册</button>
+    <span id="counter"></span>
+    <button id="remove-photo" class="danger" type="button">删除照片</button>
+  </div>
   <div id="image-view"></div>
   <p id="failure" hidden>照片暂时没打开。<button id="recover">重新加载</button></p>
   <div id="detail">
@@ -421,6 +426,7 @@ let busy = false;
 let arranging = false;
 let selected = null;
 let current = null;
+let deleteSource;
 
 function message(id, text) {
   el(id).textContent = text;
@@ -437,6 +443,7 @@ function showError(reason, retry) {
   message('status', '');
   if (viewer.open) {
     message('edit-error', reason.message);
+    el('edit-error').scrollIntoView({block: 'nearest'});
     return;
   }
   message('error', reason.message);
@@ -576,7 +583,7 @@ function render() {
   el('layout').setAttribute('aria-pressed', String(arranging));
   el('add').hidden = arranging;
   message('count', '共 ' + photos.length + ' 张');
-  let tip = '轻点照片，可以写下日期和几句话。';
+  let tip = '轻点照片，可编辑或删除。';
   if (arranging) tip = selected ? '再点一张，交换位置。点原图取消。' : '依次点两张照片，交换它们的位置。';
   message('tip', tip);
   let halfRow = false;
@@ -680,6 +687,7 @@ function upload(items) {
 
 function showPart(part) {
   for (const id of ['detail', 'editor', 'confirm']) el(id).hidden = id !== part;
+  el('remove-photo').hidden = part !== 'detail';
   message('edit-error', '');
 }
 
@@ -709,8 +717,10 @@ function step(direction) {
 }
 
 function closeViewer() {
-  if (!el('confirm').hidden) showPart('editor');
-  else if (!el('editor').hidden) showPart('detail');
+  if (!el('confirm').hidden) {
+    showPart(deleteSource === el('remove') ? 'editor' : 'detail');
+    deleteSource.focus();
+  } else if (!el('editor').hidden) showPart('detail');
   else viewer.close();
 }
 
@@ -733,12 +743,13 @@ el('editor').onsubmit = event => {
     viewer.close();
   });
 };
-el('remove').onclick = () => {
+el('remove-photo').onclick = el('remove').onclick = event => {
+  deleteSource = event.currentTarget;
   el('question').textContent = albumStore.shared ? '要从两个人的相册里删掉这张照片吗？' : '要从这个浏览器里的相册删掉这张照片吗？';
   showPart('confirm');
   el('keep').focus();
 };
-el('keep').onclick = () => showPart('editor');
+el('keep').onclick = closeViewer;
 el('delete').onclick = () => run(async () => {
   await albumStore.remove(current);
   photos = photos.filter(photo => photo.id !== current);
