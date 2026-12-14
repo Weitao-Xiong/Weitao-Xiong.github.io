@@ -1,0 +1,281 @@
+#views {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 4vw, 40px);
+  margin: 8px 0 10px;
+  border-bottom: 1px solid var(--rule);
+}
+#views button {
+  position: relative;
+  gap: 4px;
+  padding: 6px 0 10px;
+  font-size: 19px;
+  white-space: nowrap;
+  text-decoration: none;
+}
+#views button[aria-pressed=true] {color: var(--red)}
+#views button[aria-pressed=true]::after {
+  content: "";
+  position: absolute;
+  inset: auto -2px -2px;
+  height: 4px;
+  background: var(--red);
+  clip-path: polygon(0 25%, 84% 0, 100% 50%, 89% 85%, 4% 100%);
+}
+#footprints {padding: 12px 0 0}
+#footprints h1 {font-size: clamp(27px, 5vw, 40px)}
+#map-home, #edit-place, #tile-note {font-size: 16px}
+#map-tools {display: flex; align-items: center; gap: 24px; justify-content: space-between}
+#areas {display: flex; gap: 4px}
+#areas button {
+  padding: 6px 14px;
+  font-size: 17px;
+  white-space: nowrap;
+  text-decoration: none;
+}
+#areas button[aria-pressed=true] {
+  background: var(--ink);
+  color: var(--print);
+  border-radius: 2px;
+  transform: rotate(-1deg);
+}
+#search-city {
+  position: relative;
+  display: flex;
+  flex: 1;
+  max-width: 380px;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+  background: var(--print);
+  padding-inline: 12px 4px;
+  box-shadow: 0 1px 0 var(--rule);
+}
+#search-city:focus-within {box-shadow: 0 2px 0 var(--ink)}
+#query, #place-name {
+  width: 100%;
+  min-height: 46px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 0;
+  min-width: 0;
+  color: var(--ink);
+  font-size: 17px;
+  background: var(--print);
+  caret-color: var(--red);
+}
+#query {outline: none; padding-inline: 0 6px}
+#place-name::placeholder, #query::placeholder {color: var(--pencil); opacity: 1}
+#matches {
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 0;
+  right: 0;
+  z-index: 4;
+  padding: 6px 14px;
+  background: var(--print);
+  box-shadow: 1px 6px 10px var(--shadow);
+}
+#matches button {display: block; width: 100%; text-align: left; text-decoration: none}
+#matches button + button {border-top: 1px dashed var(--rule)}
+#atlas {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: clamp(310px, 48dvh, 475px);
+  background: #bcd9d7;
+  cursor: crosshair;
+  outline: 1px solid #9caa8c;
+  outline-offset: -1px;
+  font: 16px/1.35 var(--body);
+}
+#atlas:focus-visible {outline: 2px solid var(--red)}
+#atlas::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 560;
+  background-image: var(--grain);
+  mix-blend-mode: multiply;
+  opacity: .13;
+}
+#atlas.street-view {background: var(--wash)}
+#atlas[data-area=malaysia] {height: clamp(220px, 34vw, 360px)}
+#atlas .leaflet-tile-pane {filter: saturate(.72) sepia(.15)}
+#atlas .leaflet-control-zoom {
+  display: flex;
+  border: none;
+  box-shadow: 1px 3px 6px var(--shadow);
+  background: var(--print);
+}
+#atlas a {min-height: 0; padding: 0; gap: 0; color: var(--ink)}
+#atlas .leaflet-control-zoom a {
+  width: 40px;
+  height: 40px;
+  line-height: 40px;
+  background: transparent;
+  border-color: var(--rule);
+}
+#atlas .leaflet-control-zoom .leaflet-disabled {color: var(--rule)}
+#atlas.street-view .leaflet-control-zoom {margin-bottom: 25px}
+#atlas .leaflet-control-zoom-in {border-bottom: 0; border-right: 1px solid var(--rule)}
+#atlas .leaflet-control-attribution {font: 12px/1.6 sans-serif; background: var(--print); color: var(--ink)}
+#atlas .leaflet-control-attribution:empty {display: none}
+#atlas .leaflet-control-attribution a {display: inline; text-decoration: underline; text-underline-offset: 2px}
+#atlas .leaflet-popup-content-wrapper, #atlas .leaflet-popup-tip {background: var(--print)}
+#atlas .leaflet-popup-content {margin: 6px 14px}
+.nearby-places {max-height: 145px; overflow: auto; overscroll-behavior: contain}
+.nearby-places button {
+  display: block;
+  color: var(--ink);
+  font: 17px/1.5 var(--body);
+  width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.nearby-places button + button {border-top: 1px dashed var(--rule)}
+#atlas .town {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  color: #354e40;
+  white-space: nowrap;
+  text-shadow: 1px 0 var(--paper), -1px 0 var(--paper), 0 1px var(--paper), 0 -1px var(--paper);
+}
+.town::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  background: var(--ink);
+  border-radius: 50%;
+}
+.town.reverse {flex-direction: row-reverse}
+.continent {color: #3c5949; font: 15px/24px var(--body); text-align: center; white-space: nowrap}
+.pin > div {position: relative; text-align: center}
+.pin svg {
+  width: 34px;
+  height: 44px;
+  fill: var(--red);
+  stroke: var(--print);
+  stroke-width: 1.8;
+  filter: drop-shadow(1px 3px 2px var(--shadow));
+}
+.pin svg path + path {fill: var(--print); stroke: none}
+.pin span {
+  display: block;
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  max-width: 140px;
+  transform: translateX(-50%) rotate(-2deg);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: 16px/1.5 var(--body);
+  color: var(--ink);
+  background: var(--print);
+  padding-inline: 6px;
+  box-shadow: 1px 2px 4px var(--shadow);
+}
+.chosen-pin span {background: var(--red); color: var(--print)}
+.draft-pin svg {fill: var(--ink)}
+.draft-pin > div {animation: pin-drop .28s cubic-bezier(.16,1,.3,1)}
+@keyframes pin-drop {
+  from {transform: translateY(-15px) rotate(-14deg); opacity: .6}
+  to {transform: translateY(0); opacity: 1}
+}
+#tile-note, #choose-hint {color: var(--red); padding-top: 6px}
+.blank-page {text-wrap: balance; text-align: center; color: var(--pencil); margin: 24px 0}
+#place-list {margin: 10px 0 16px}
+#place-list button {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+  min-height: 54px;
+  text-decoration: none;
+  justify-content: space-between;
+  text-align: left;
+  border-bottom: 1px dashed var(--rule);
+}
+#place-list button:last-child {border-bottom: 0}
+#place-list span:first-child {overflow-wrap: anywhere; font-size: 21px}
+#place-list span + span {color: var(--pencil); white-space: nowrap; font-size: 16px}
+#place-editor, #place-detail {margin: 18px 0}
+#place-detail {scroll-margin-top: min(22dvh, 160px)}
+#place-name {margin: 8px 0; border: 1px solid var(--rule)}
+#place-editor .row {gap: 8px; justify-content: end}
+#forget-place {margin-right: auto}
+#place-title, #picker-title {overflow-wrap: anywhere; font: 26px/1.4 var(--body)}
+#place-title {flex: 1}
+#place-actions {margin-top: 8px; justify-content: flex-start; gap: 24px}
+#picker {padding-top: 16px}
+#picker p {font-size: 16px; margin: 8px 0; color: var(--pencil)}
+#selection {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--paper);
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule);
+}
+#gallery.picking {
+  grid-template-columns: repeat(auto-fill, minmax(min(125px, 45%), 1fr));
+  gap: 14px;
+}
+.picking .print {transform: none; grid-column: auto}
+.picking .snapshot {position: relative; padding: 5px}
+.picking .snapshot img {aspect-ratio: 1; object-fit: cover}
+.picking .note, .picking .date {display: none}
+.picking .snapshot[aria-pressed]::after {
+  content: "";
+  position: absolute;
+  right: 9px;
+  top: 9px;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  background-color: #224b3c55;
+  border: 2px solid var(--print);
+  box-shadow: 1px 1px 2px var(--shadow);
+}
+.picking .snapshot[aria-pressed=true] {outline-offset: 0}
+.picking .snapshot[aria-pressed=true]::after {
+  background: var(--red) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m5 12 5 5 9-10' fill='none' stroke='%23fffaf0' stroke-width='2.5'/%3E%3C/svg%3E");
+}
+@media (max-width:660px) {
+  .date {font-size: 15px; letter-spacing: -.025em; margin-inline: 0}
+  #book:has(#layout[hidden]) header {flex-wrap: nowrap}
+  #book:has(#layout[hidden]) .controls {width: auto; flex-shrink: 0}
+  #book:has(#layout[hidden]) h1 {font-size: 27px}
+  #views {margin-block: 2px 6px; gap: 0; justify-content: space-between}
+  #views button {font-size: 17px}
+  #footprints {padding-top: 2px}
+  #map-tools {display: block}
+  #areas {justify-content: space-between; margin: 4px 0 10px}
+  #areas button {flex: 1; font-size: 17px; padding: 6px 8px}
+  #search-city {margin-top: 4px; max-width: none}
+  #atlas {height: clamp(245px, 42dvh, 400px)}
+  #atlas[data-area=world] {height: clamp(190px, 54vw, 320px)}
+  #atlas[data-area=china] {height: clamp(210px, 68vw, 350px)}
+  #atlas .continent {font-size: 12px}
+  #place-editor, #place-detail {margin: 12px 0}
+  #place-editor .primary {padding-inline: 14px}
+  #place-actions {justify-content: space-between; gap: 8px}
+  #place-title, #picker-title {font-size: 23px}
+}
+@media (max-width:370px) {
+  #book:has(#layout[hidden]) h1 {font-size: 22px}
+  #book:has(#layout[hidden]) .primary {font-size: 16px; padding-inline: 10px}
+  .date {font-size: 14px}
+  #views button, #place-editor button {font-size: 16px}
+  #map-tab svg {width: 17px}
+  #footprints h1 {font-size: 23px}
+  #footprints > .row {gap: 4px}
+  #query {font-size: 16px}
+  #search-city {padding-inline: 6px 0; gap: 5px}
+  #place-editor .primary {padding-inline: 10px}
+}
