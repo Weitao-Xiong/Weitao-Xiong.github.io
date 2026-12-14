@@ -221,6 +221,7 @@ textarea{resize:vertical}
         <button id="upload-here" class="primary">上传照片</button>
       </div>
       <button class="primary" id="attach-here" hidden>把这张照片放在这里</button>
+      <p class="blank-page" id="already-here" hidden>这张照片已在这里。</p>
       <p id="place-empty" class="blank-page">这里还没有照片。</p>
     </div>
   </section>
@@ -251,9 +252,9 @@ textarea{resize:vertical}
   <div id="image-view"></div>
   <p id="failure" hidden>照片暂时没打开。<button id="recover">重新加载</button></p>
   <div id="detail">
+    <button id="pin-this" hidden>标记地点</button>
     <p id="description"></p>
     <p id="when"></p>
-    <button id="pin-this" hidden>标记地点</button>
     <button id="unlink-photo" hidden>从此地点移出</button>
     <div class="row">
       <button id="prev">上一张</button>
@@ -586,7 +587,7 @@ function refresh(next = view, pin = null) {
       next === 'all' ? [] : albumStore.places(),
       next === 'map' ? loadAtlas() : null
     ]);
-    if (pin && !rows.some(photo => photo.id === pin)) throw missing();
+    if (pin && !rows.some(photo => photo.id === pin.id)) throw missing();
     const switching = view !== next || !!pin;
     photos = rows;
     places = locations;
@@ -736,7 +737,7 @@ function render() {
   el('layout').setAttribute('aria-pressed', String(arranging));
   el('add').hidden = arranging;
   if (!onMap || activePlace) message('count', '共 ' + visiblePhotos.length + ' 张');
-  let tip = loose ? (visiblePhotos.length ? '点开照片，可以补上地点。' : '') : '轻点照片，可编辑或删除。';
+  let tip = loose ? (visiblePhotos.length ? '点开照片，可以补上地点。' : '') : '轻点照片，可标记地点、编辑或删除。';
   if (arranging) tip = selected ? '再点一张，交换位置。点原图取消。' : '依次点两张照片，交换它们的位置。';
   message('tip', tip);
   let halfRow = false;
@@ -843,9 +844,11 @@ function renderMap() {
     el('forget-place').hidden = !draft.editing;
     el('place-label').textContent = draft.editing ? '修改名字，或点地图移动标记' : '给这个地方起个名字';
   } else if (activePlace) {
+    const alreadyHere = photoToPin && activePlace.photoIds.includes(photoToPin.id);
     el('place-title').textContent = activePlace.name;
     el('edit-place').hidden = el('place-actions').hidden = !!photoToPin;
-    el('attach-here').hidden = !photoToPin;
+    el('attach-here').hidden = !photoToPin || alreadyHere;
+    el('already-here').hidden = !alreadyHere;
     el('place-empty').hidden = visiblePhotos.length > 0 || !!photoToPin;
     el('pick-photos').hidden = !photos.length;
     el('pick-photos').textContent = visiblePhotos.length ? '挑选照片' : '从相册选';
@@ -888,7 +891,7 @@ async function linkPhotos(add, remove) {
 
 function attachPhoto() {
   run(async () => {
-    await linkPhotos([photoToPin], []);
+    await linkPhotos([photoToPin.id], []);
     photoToPin = null;
     render();
     el('place-detail').scrollIntoView({block: 'nearest'});
@@ -956,11 +959,11 @@ el('forget-place').onclick = () => {
   });
 };
 el('pin-this').onclick = () => {
-  const id = current;
+  const pin = {id: current, from: view};
   viewer.close();
-  refresh('map', id);
+  refresh('map', pin);
 };
-el('stop-choosing').onclick = () => refresh('loose');
+el('stop-choosing').onclick = () => refresh(photoToPin.from);
 el('attach-here').onclick = attachPhoto;
 el('unlink-photo').onclick = () => {
   if (!confirm('从「' + activePlace.name + '」移出这张照片吗？照片和文字仍会留在相册里。')) return;
@@ -1079,7 +1082,7 @@ function openPhoto(id) {
   el('counter').textContent = (index + 1) + ' / ' + visiblePhotos.length;
   el('prev').hidden = el('next').hidden = visiblePhotos.length < 2;
   el('close').textContent = view === 'map' ? '回到地点' : '回到相册';
-  el('pin-this').hidden = view !== 'loose';
+  el('pin-this').hidden = view === 'map';
   el('edit').hidden = view === 'map';
   el('unlink-photo').hidden = view !== 'map';
   el('edit').textContent = photo.caption || photo.date ? '编辑照片' : '写下这一天';
