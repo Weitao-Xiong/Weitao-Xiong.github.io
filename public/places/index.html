@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#224b3c">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="在地图上翻看去过的地方，给下次一起去的小店留张便签。">
+<title>足迹地图 · 生活手帐</title>
+<link rel="icon" href="data:,">
+<link rel="preload" as="image" href="../journal/tabs.webp">
+<link rel="stylesheet" href="../journal/base.css?v=1">
+<link rel="stylesheet" href="../photo/album/book.css?v=1">
+<link rel="stylesheet" href="../photo/map/leaflet/leaflet.css">
+<link rel="stylesheet" href="../photo/map/album.css?v=5">
+</head>
+<body data-page="places">
+<main>
+  <section id="transfer" class="editor-only" aria-label="照片保存进度" hidden>
+    <div id="transfer-line">
+      <img id="transfer-thumb" alt="" hidden>
+      <span id="transfer-text" role="status"></span>
+      <button id="see-upload" hidden>查看</button>
+      <button id="transfer-retry" hidden>重试</button>
+      <button id="stage-failed" hidden>暂存</button>
+      <button id="dismiss-transfer" aria-label="收起保存提示" hidden>收起</button>
+    </div>
+    <progress id="transfer-progress" aria-label="已处理的照片" hidden></progress>
+    <p id="transfer-error" role="alert" hidden></p>
+  </section>
+  <button id="import-local" class="editor-only" hidden></button>
+  <section id="cover">
+    <figure id="picture">
+      <img id="drawing" loading="lazy" src="../photo/album/kittens.webp" width="860" height="600" alt="两只小猫趴在相机上。想和你拍到头发都白了。">
+    </figure>
+    <div id="invitation">
+      <h1>我们的相册</h1>
+      <p id="first-note" class="editor-only" hidden>玥彤，第一张你来挑，好不好？</p>
+      <button class="primary editor-only" id="first" hidden>放进第一张照片</button>
+      <div id="feedback">
+        <p role="status" id="status">正在翻开相册…</p>
+        <p role="alert" id="error" hidden></p>
+        <div id="reconnect-actions">
+          <button id="retry" hidden>再试一次</button>
+          <button id="stage-local" class="editor-only" hidden>先存到本机</button>
+        </div>
+        <p id="local-note" role="status" hidden></p>
+        <input id="local-files" type="file" accept="image/*" multiple hidden>
+      </div>
+    </div>
+  </section>
+  <section id="book" hidden>
+    <header>
+      <div class="book-heading">
+        <h1 id="book-title">我们的相册</h1>
+        <button id="find" aria-expanded="false" aria-controls="photo-search" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></svg>找照片
+        </button>
+      </div>
+      <div class="controls editor-only">
+        <button id="manage">多选</button>
+        <button id="layout" aria-pressed="false">排版</button>
+        <button class="primary" id="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>添加照片</button>
+      </div>
+    </header>
+    <div id="photo-search" role="search" hidden>
+      <input id="photo-filter" type="search" placeholder="搜地点、日期或照片旁的话" maxlength="100" autocomplete="off" aria-label="搜地点、日期或照片旁的话" aria-controls="gallery">
+      <button id="close-search">收起</button>
+    </div>
+    <p id="matches-note" role="status" hidden></p>
+    <div class="album-filters">
+      <p id="tip" hidden></p>
+      <button id="loose-tab" aria-pressed="false">未标地点</button>
+    </div>
+    <p class="blank-page" id="loose-empty" hidden>每张照片都有地点啦。</p>
+  </section>
+  <section id="footprints" aria-label="足迹地图" hidden>
+    <div class="row">
+      <h1 id="map-title">我们的足迹</h1>
+      <button id="map-home">回到全图</button>
+    </div>
+    <div id="choose-hint" class="row" hidden><span id="choose-text">为这张照片选个地点</span><button id="stop-choosing">取消</button></div>
+    <div id="map-key" class="row">
+      <button id="both-places" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><g id="place-icon"><path d="M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 1 1 14 0Z"/><path d="M12 13s-4-2.4-3.1-4.5C9.6 7 11.3 7.3 12 8.4c.7-1.1 2.4-1.4 3.1.1C16 10.6 12 13 12 13Z"/></g></svg>全部地点</button>
+      <button id="next-places" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 6.5 7 1-5.1 5 .9 7L12 18l-6 3.5 1.1-7-5.1-5 7-1Z"/></svg>下次一起去</button>
+      <button class="editor-only" id="draw-place" hidden>今天去哪儿</button>
+    </div>
+    <div id="map-tools">
+      <div id="areas" role="group" aria-label="切换地图范围">
+        <button data-area="world" aria-pressed="false">世界</button>
+        <button data-area="china" aria-pressed="false">中国</button>
+        <button data-area="malaysia" aria-pressed="false">马来西亚</button>
+      </div>
+      <form id="search-city" role="search" autocomplete="off">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></svg>
+        <input type="search" id="query" aria-label="搜索城市、景点或店名，也可粘贴经纬度" placeholder="搜地点、店名或粘贴经纬度" maxlength="80" enterkeyhint="search" aria-controls="matches">
+        <div id="matches" aria-live="polite" hidden></div>
+      </form>
+    </div>
+    <div id="atlas" role="region" aria-label="点地图标记地点，或移动地图后按回车选取中心点"></div>
+    <p id="tile-note" role="status" hidden>街道暂时没加载出来。<button id="city-view">返回城市图</button></p>
+    <form id="place-editor" hidden>
+      <fieldset id="place-kind">
+        <legend>在地图上标为</legend>
+        <label><input type="radio" name="kind" value="visited" checked>去过的地方</label>
+        <label><input type="radio" name="kind" value="planned">想去的地方</label>
+      </fieldset>
+      <label for="place-name" id="place-label">给这个地方起个名字</label>
+      <input type="text" id="place-name" required maxlength="80" autocomplete="off" placeholder="比如，Serene &amp; Stellar">
+      <label for="place-note" id="note-label">手写便签 · 仅编辑时可见
+        <textarea id="place-note" rows="3" maxlength="500" placeholder="听说傍晚的湖边很好看，下次挑个天气好的下午去吧。"></textarea>
+      </label>
+      <p id="plan-privacy"></p>
+      <div class="row">
+        <button type="button" id="forget-place" class="danger">删除地点</button>
+        <button type="button" id="cancel-place">取消</button>
+        <button class="primary" id="save-place">保存地点</button>
+      </div>
+    </form>
+    <div id="place-index">
+      <p id="map-empty" class="blank-page"></p>
+      <div id="place-list"></div>
+    </div>
+    <div id="place-detail" hidden>
+      <div class="row"><h2 id="place-title"></h2><button class="editor-only" id="edit-place">编辑地点</button></div>
+      <p id="saved-note" class="editor-only" hidden></p>
+      <div id="plan-actions" class="row editor-only" hidden>
+        <button id="another-place">再抽一次</button>
+        <button class="primary" id="visited-place">我们去过了</button>
+      </div>
+      <div id="place-links" hidden>
+        <a id="cafe-here" href="../coffee/">咖啡店护照</a>
+        <a id="song-here" href="../records/">我们的唱片架</a>
+      </div>
+      <div class="row editor-only" id="place-actions">
+        <button id="pick-photos">从相册选</button>
+        <button id="upload-here" class="primary">上传照片</button>
+      </div>
+      <button class="primary" id="attach-here" hidden>把这张照片放在这里</button>
+      <p class="blank-page" id="already-here" hidden>这张照片已在这里。</p>
+      <p id="place-empty" class="blank-page">这里还没有照片。</p>
+    </div>
+  </section>
+  <section id="picker" hidden>
+    <h2 id="picker-title"></h2>
+    <p>勾选要放在这里的照片，取消勾选可移出。原图和文字都会保留。</p>
+  </section>
+  <div id="selection" class="row" hidden>
+    <button id="stop-picking">取消</button>
+    <span id="picked-count" role="status"></span>
+    <button id="select-all" hidden>全选</button>
+    <button id="keep-selection" class="primary">完成</button>
+    <div id="batch-actions" hidden>
+      <button id="save-batch"><svg viewBox="0 0 24 24" aria-hidden="true"><g id="save-icon"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></g></svg>下载所选</button>
+      <button id="pin-batch" class="primary">标记地点</button>
+      <p id="batch-progress" role="status" hidden></p>
+      <p id="batch-error" role="alert" hidden></p>
+    </div>
+  </div>
+  <div id="gallery" hidden></div>
+  <footer id="summary" hidden><span id="count"></span><button id="refresh">刷新相册</button></footer>
+  <input id="files" type="file" accept="image/*" multiple hidden>
+  <noscript>请在浏览器中打开 JavaScript 来使用相册。</noscript>
+</main>
+<dialog id="staged-review" aria-labelledby="staged-title">
+  <div class="row">
+    <h2 id="staged-title">本机暂存</h2>
+    <button id="later">稍后再说</button>
+  </div>
+  <p>只分享勾选的照片。分享成功后，会清除对应的本机暂存。</p>
+  <div id="staged-photos"></div>
+  <div class="row">
+    <button id="discard-local" class="danger">移除暂存</button>
+    <button id="share-local" class="primary">加入相册</button>
+  </div>
+</dialog>
+<dialog id="viewer" aria-label="照片详情">
+  <div class="row">
+    <button id="close">回到相册</button>
+    <span id="counter" aria-live="polite"></span>
+    <a class="editor-only" id="download" download><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#save-icon"/></svg>下载照片</a>
+  </div>
+  <div id="image-view">
+    <div id="photo-strip">
+      <img class="neighbor" id="before-photo" alt="" draggable="false">
+      <img id="full" alt="" draggable="false">
+      <img class="neighbor" id="after-photo" alt="" draggable="false">
+    </div>
+  </div>
+  <p id="failure" hidden>照片暂时没打开。<button id="recover">重新加载</button></p>
+  <div id="detail">
+    <div id="photo-location">
+      <p id="photo-places" role="status" aria-label="已标记地点" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#place-icon"/></svg>
+        <span id="place-names"></span>
+      </p>
+      <button id="retry-places" hidden>地点加载失败，重试</button>
+    </div>
+    <p id="description"></p>
+    <p id="when"></p>
+    <div id="photo-music" hidden></div>
+    <div id="photo-tools" class="editor-only">
+      <a id="choose-record" href="../records/">给照片配歌</a>
+      <button id="pin-this" hidden>标记地点</button>
+      <button id="share" hidden>分享照片</button>
+      <button id="unlink-photo" hidden>从此地点移出</button>
+      <button id="remove-photo" class="danger" type="button">删除照片</button>
+    </div>
+    <div class="row">
+      <button id="prev">上一张</button>
+      <button id="edit" class="editor-only">写下这一天</button>
+      <button id="next">下一张</button>
+    </div>
+  </div>
+  <form id="editor" hidden>
+    <h2>这一天</h2>
+    <label>照片旁的话<textarea id="caption" maxlength="500" rows="3" placeholder="还记得那天吃了什么吗？"></textarea></label>
+    <label>拍摄日期<input type="date" id="date" min="0001-01-01" max="9999-12-31"></label>
+    <div class="row">
+      <button id="remove" class="danger" type="button">删除照片</button>
+      <button id="cancel" type="button">取消</button>
+      <button class="primary" type="submit">保存</button>
+    </div>
+  </form>
+  <div id="confirm" hidden>
+    <p id="question"></p>
+    <div class="row"><button id="keep">保留照片</button><button id="delete" class="danger">确认删除</button></div>
+  </div>
+  <p id="edit-error" role="alert" hidden></p>
+</dialog>
+<script src="../journal/session.js?v=1"></script>
+<script src="../photo/album/book.js?v=1"></script>
+</body>
+</html>

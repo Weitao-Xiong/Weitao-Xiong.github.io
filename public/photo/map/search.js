@@ -66,7 +66,7 @@ function localMatches({index, savedLocation}, saved, terms, words) {
     const {id, name, lat, lng, photoIds} = place;
     const {point, keys} = savedLocation(place);
     if (point) marked.add(point);
-    const detail = '已标记 · ' + photoIds.length + ' 张照片';
+    const detail = place.planned ? '想去的地方' : '已标记 · ' + photoIds.length + ' 张照片';
     add({id, name, lat, lng, zoom: 15, detail}, keys);
   }
   for (const point of index.values()) {

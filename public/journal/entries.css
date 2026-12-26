@@ -1,0 +1,67 @@
+.section-head {display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 14px}
+.section-head h1 {font-size: clamp(28px, 5vw, 40px); line-height: 1.35}
+.section-head button {font-size: 17px; flex: none; padding: 8px 17px; min-height: 44px}
+.opening {
+  display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; gap: 20px;
+  padding: 44px 0 54px; text-align: center;
+}
+.opening-copy h2 {font-size: clamp(23px, 3.4vw, 30px); line-height: 1.45; text-wrap: balance}
+.opening-copy p {font-size: 19px; line-height: 1.85; margin: 12px 0; color: var(--pencil)}
+.opening-copy .row {justify-content: center; gap: 16px}
+.ink-link {color: var(--red); font-size: 18px; border: 1px solid #a751405e; padding: 8px 16px}
+#entry-dialog {width: min(94%, 555px); padding: 24px 30px}
+#entry-form {display: grid; grid-template-columns: minmax(0,1fr); gap: 15px; font-size: 17px}
+#entry-form h2 {font-size: 28px}
+#entry-form label {display: block; min-width: 0}
+#entry-form .fields {display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px}
+#entry-form input:not([type=radio],[type=checkbox]), #entry-form textarea, #entry-form select {
+  display: block; width: 100%; min-width: 0; min-height: 45px; margin-top: 4px; padding: 7px 10px;
+  font: 17px/1.5 var(--body); border: 1px solid var(--hairline); border-radius: 7px;
+  color: var(--ink); background: var(--print);
+}
+#entry-form input[type=date] {appearance: none}
+#entry-form summary {cursor: pointer; line-height: 44px; color: var(--red); list-style: none}
+#entry-form summary::-webkit-details-marker {display: none}
+#entry-form summary::after {
+  content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 0 4px 10px;
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+  transition: transform 180ms var(--ease-out);
+}
+#entry-form details[open] summary::after {transform: rotate(225deg) translate(-2px,-2px)}
+#entry-form input:is([type=radio],[type=checkbox]) {width: 18px; height: 18px; margin: 0; accent-color: var(--red)}
+#entry-form .actions {border-top: 1px dashed var(--rule); padding-top: 14px}
+#entry-form .actions .primary {margin-left: auto}
+.visibility, #same-stamp, #picker-status {color: var(--pencil); font-size: 16px}
+#context {display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 10px; color: var(--pencil)}
+#context[hidden] {display: none}
+#context a:last-child {flex-shrink: 0}
+.location-name {overflow-wrap: anywhere; text-align: left; padding: 0}
+#status, #error {padding: 18px 0; text-align: center}
+#status {color: var(--pencil)}
+#count {font-variant-numeric: tabular-nums; font-size: 16px}
+footer {margin-top: 16px}
+.actions button, #entry-form .actions button {font-size: 17px}
+.edit-note {color: var(--red); font-size: 17px}
+@media (max-width:660px) {
+  .section-head {padding-top: 9px}
+  .section-head h1 {font-size: clamp(24px, 7.6vw, 32px)}
+  .section-head button {font-size: 16px; padding-inline: 12px}
+  .opening {display: flex; flex-direction: column; gap: 18px; padding: 27px 0 12px}
+  .opening-copy h2 {font-size: 24px}
+  .opening-copy p {font-size: 18px; line-height: 1.7; margin: 8px 0}
+  #entry-dialog {padding: 12px 18px 20px}
+  #entry-form {gap: 12px}
+  #entry-form .fields {gap: 9px}
+  #entry-form input:not([type=radio],[type=checkbox]), #entry-form select {padding-inline: 7px; font-size: 16px}
+  #context {font-size: 16px}
+  footer {font-size: 16px; gap: 5px}
+}
+@media (max-width:370px) {
+  .section-head h1 {font-size: 23px}
+  .section-head button {font-size: 16px; padding-inline: 9px; gap: 4px}
+  .section-head button::before {width: 12px; height: 12px}
+  #entry-form .fields {grid-template-columns: minmax(0,1fr)}
+  #entry-form .actions button, #count {font-size: 15px}
+  .opening-copy h2 {font-size: 22px}
+  .opening-copy p {font-size: 17px}
+}

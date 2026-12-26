@@ -1,0 +1,99 @@
+.opening {grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 10px}
+.opening > img {width: 100%; height: auto; transform: rotate(-3deg); border: 6px solid var(--print); box-shadow: 1px 5px 10px var(--shadow)}
+#shelf {margin: 18px 0}
+.record-row {display: flex; align-items: center; gap: 12px; border-bottom: 1px dashed var(--rule)}
+.record-row:last-child {border: 0}
+.record-pick {
+  flex: 1; display: flex; min-width: 0; justify-content: flex-start; gap: clamp(15px, 3vw, 34px);
+  padding: 19px 4px; text-decoration: none; text-align: left;
+}
+.record-art {position: relative; display: flex; align-items: center; width: min(28%, 138px); aspect-ratio: 1.28; flex: none}
+.sleeve {
+  position: relative; display: grid; width: 77%; aspect-ratio: 1; padding: 4px;
+  box-shadow: 1px 3px 7px var(--shadow); background: var(--print); transform: rotate(-3deg);
+}
+.sleeve img, .linked-photos img, #pairing img {
+  display: block; width: 100%; height: 100%; object-fit: cover; user-select: none;
+  pointer-events: none; -webkit-touch-callout: none;
+}
+.sleeve img {position: absolute; inset: 4%; width: 92%; height: 92%}
+.sleeve img[src="folklore.webp"] {object-position: 50% 34%}
+.sleeve.illustrated {background: color-mix(in srgb, var(--label-ink) 13%, var(--print))}
+.sleeve.illustrated img {object-fit: contain; inset: 9%; width: 82%; height: 82%}
+.vinyl {
+  position: absolute; right: 0; width: 75%; aspect-ratio: 1; border-radius: 50%;
+  background: repeating-radial-gradient(circle,#262925 0 2px,#44463e 2px 3px,#2f302b 3px 5px);
+  box-shadow: 1px 3px 6px var(--shadow); transition: transform .22s cubic-bezier(.16,1,.3,1);
+}
+.vinyl::before {
+  content: ""; position: absolute; inset: 33%; border-radius: 50%;
+  background: radial-gradient(circle,#eadac0 0 4%,var(--label-ink) 5% 58%,#eadac0 59% 61%,var(--label-ink) 62%);
+}
+.record-row:nth-child(even) .sleeve {transform: rotate(2deg)}
+.song-text {display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere}
+.song-title {font: 27px/1.35 var(--body); color: var(--red)}
+.artist {font-size: 19px}
+.record-date {font-size: 16px; color: var(--pencil); margin-top: 3px}
+.next-record {font-size: 28px; color: var(--pencil); margin-left: auto}
+.playing {display: grid; grid-template-columns: 1fr 1.16fr; gap: 38px; align-items: center; padding: 28px 4px}
+.playing .record-art {width: 100%; max-width: 360px; margin: auto}
+.playing .vinyl {animation: pull-vinyl .29s cubic-bezier(.16,1,.3,1)}
+@keyframes pull-vinyl {from {transform: translateX(-23%)}}
+#listening {margin-top: 10px}
+.record-info {overflow-wrap: anywhere}
+.record-info h2 {font: 38px/1.15 var(--body); color: var(--red); text-wrap: wrap}
+.record-info h2:focus {outline: none}
+.record-info .artist {margin-top: 6px; font-size: 23px}
+.metadata, .listen-on {display: flex; flex-wrap: wrap; gap: 0 16px; align-items: center; font-size: 17px}
+.metadata {margin: 6px 0; font-variant-numeric: tabular-nums; color: var(--pencil)}
+.story {white-space: pre-wrap; line-height: 1.8; font-size: 20px; margin: 15px 0}
+.listen-on {gap: 7px}
+.listen-on a {padding-inline: 10px; color: var(--ink)}
+.listen-on a:first-child {color: var(--red); background: #aa402410; box-shadow: inset 0 0 0 1px #9b382d42}
+.linked-photos, #photo-options {display: grid; grid-template-columns: repeat(auto-fill,minmax(100px,1fr)); gap: 14px}
+.linked-photos {padding: 20px 0; border-top: 1px dashed var(--rule)}
+.linked-photos a, #photo-options label {position: relative; background: var(--print); padding: 5px; box-shadow: 1px 2px 5px var(--shadow)}
+.linked-photos img, #photo-options img {width: 100%; height: auto; aspect-ratio: 1; object-fit: cover}
+#photo-options {gap: 10px; padding: 4px; max-height: min(40dvh, 390px); overflow-y: auto; overscroll-behavior: contain}
+#photo-options label {cursor: pointer}
+#photo-options img {display: block}
+#photo-options span {display: block; color: var(--pencil); font-size: 14px; text-align: center}
+#photo-options label:has(:checked) {outline: 2px solid var(--red)}
+#photo-options input[type=checkbox] {position: absolute; top: 9px; right: 9px; width: 21px; height: 21px}
+#pairing {display: flex; gap: 18px; align-items: center; padding: 20px 0 12px; border-bottom: 1px solid var(--rule)}
+#return-photo {flex-direction: column; flex: none; gap: 0; font-size: 15px}
+#return-photo img {width: 82px; height: 70px; transform: rotate(-3deg); border: 4px solid var(--print); box-shadow: 1px 3px 6px var(--shadow); margin-bottom: 6px}
+#pairing h2 {font-size: 23px}
+#paired-count {font-size: 16px; margin-top: 6px; color: var(--pencil)}
+.pair-song {flex: none; color: var(--red); font-size: 17px}
+.pair-song[aria-pressed=true] {color: var(--pencil)}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .record-pick:hover .vinyl {transform: translateX(8%)}
+  .record-pick:hover .song-title {text-decoration: underline; text-underline-offset: 4px}
+}
+@media (max-width:660px) {
+  .opening {padding-top: 24px; gap: 24px}
+  .opening > img {width: min(92%, 330px)}
+  .record-pick {padding: 16px 0; gap: 14px}
+  .record-art {width: 31%}
+  .record-row {gap: 5px}
+  .song-title {font-size: 21px}
+  .artist {font-size: 17px}
+  .record-date, .pair-song {font-size: 15px}
+  .playing {display: block; padding: 18px 0 8px}
+  .playing .record-art {width: min(86%, 280px); margin-bottom: 24px}
+  .record-info h2 {font-size: 34px}
+  .record-info .artist {font-size: 21px}
+  .listen-on {font-size: 16px; gap: 6px}
+  .listen-on a {padding-inline: 8px}
+  #photo-options {grid-template-columns: repeat(3,minmax(0,1fr))}
+  #pairing {gap: 10px}
+  #pairing h2 {font-size: 21px}
+}
+@media (max-width:370px) {
+  .record-pick {gap: 9px}
+  .song-title {font-size: 19px}
+  .record-date {font-size: 14px}
+  #pairing h2 {font-size: 19px}
+  #photo-options {grid-template-columns: repeat(2,minmax(0,1fr))}
+}

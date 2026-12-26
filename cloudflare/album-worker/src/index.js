@@ -1,25 +1,20 @@
+import { UUID, HttpError, checkDate } from "./validation.js";
+import { readEntries, writeEntry } from "./journal.js";
+
 const ORIGINS = new Set([
   "https://weitao-xiong.github.io",
   "http://localhost:4321",
   "http://127.0.0.1:4321",
 ]);
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
 const FIELDS = "id, caption, date, wide, position, created_at AS createdAt";
 const LIST = "SELECT " + FIELDS + " FROM photos ORDER BY position, id";
 const PLACES = `
-  SELECT id, name, lat, lng, (
+  SELECT id, name, lat, lng, revision, planned, note, (
     SELECT json_group_array(photos.id ORDER BY photos.position, photos.id)
     FROM place_photos JOIN photos ON photos.id = place_photos.photo_id
     WHERE place_photos.place_id = places.id
   ) AS photoIds FROM places`;
-
-class HttpError extends Error {
-  constructor(status, message) {
-    super(message);
-    this.status = status;
-  }
-}
 
 const encoder = new TextEncoder();
 const SESSION_LIFETIME = 8 * 60 * 60 * 1000;
@@ -78,12 +73,7 @@ function checkMetadata(caption, date) {
   if (typeof caption !== "string" || caption.length > 500) {
     throw new HttpError(400, "照片说明最多可以写 500 个字符。");
   }
-  if (date === "") return;
-  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-      date.startsWith("0000") || !Number.isFinite(Date.parse(date)) ||
-      new Date(date).toISOString().slice(0, 10) !== date) {
-    throw new HttpError(400, "请选择有效的日期。");
-  }
+  checkDate(date);
 }
 
 async function checkImage(file) {
@@ -183,11 +173,14 @@ function readPlace(row) {
   return { ...row, photoIds: JSON.parse(row.photoIds) };
 }
 
-async function writePlace(db, id, changes, added = []) {
+async function writePlace(db, id, changes, added = [], checkRevision = false) {
   const result = await db.batch([...changes, db.prepare(PLACES + " WHERE id = ?").bind(id)]);
   const row = result.at(-1).results[0];
   if (!row) throw new HttpError(404, "这个地点已被移除，请刷新地图。");
   const place = readPlace(row);
+  if (checkRevision && !result[0].meta.changes) {
+    throw new HttpError(409, "地点刚刚有改动，请刷新地图后再试。");
+  }
   const linked = new Set(place.photoIds);
   if (added.some(photoId => !linked.has(photoId))) {
     throw new HttpError(409, "有照片已被删除，请刷新相册后重新选择。");
@@ -214,7 +207,7 @@ function changePlacePhotos(db, id, { add = [], remove = [] }) {
   const insert = db.prepare(`
     INSERT INTO place_photos (place_id, photo_id)
     SELECT ?1, value FROM json_each(?2)
-    WHERE EXISTS (SELECT 1 FROM places WHERE id = ?1) AND ${allPresent}
+    WHERE EXISTS (SELECT 1 FROM places WHERE id = ?1 AND planned = 0) AND ${allPresent}
     ON CONFLICT(place_id, photo_id) DO NOTHING
   `).bind(id, additions);
   const unlink = db.prepare(`
@@ -226,9 +219,14 @@ function changePlacePhotos(db, id, { add = [], remove = [] }) {
 
 async function savePlace(request, db, placeId) {
   const data = await readBody(request);
-  const { name, lat, lng } = data;
+  const { name, lat, lng, planned, note, revision } = data;
+  if (planned !== undefined && typeof planned !== "boolean") throw new HttpError(400, "请选择地点类型。");
+  if (note !== undefined && (typeof note !== "string" || note.length > 500 || note.includes("\0"))) {
+    throw new HttpError(400, "便签最多可以写 500 个字符。");
+  }
+  if (revision !== undefined && !Number.isSafeInteger(revision)) throw new HttpError(400, "地点版本无效。");
   if (data.add !== undefined || data.remove !== undefined) {
-    if (!placeId || name !== undefined || lat !== undefined || lng !== undefined) {
+    if (!placeId || name !== undefined || lat !== undefined || lng !== undefined || planned !== undefined || note !== undefined) {
       throw new HttpError(400, "请分开保存地点和照片。");
     }
     return changePlacePhotos(db, placeId, data);
@@ -242,22 +240,29 @@ async function savePlace(request, db, placeId) {
     if (!Number.isFinite(lat) || Math.abs(lat) > 90 || !Number.isFinite(lng) || Math.abs(lng) > 180) {
       throw new HttpError(400, "请在地图上选择有效的位置。");
     }
-  } else if (name === undefined) {
+  } else if (name === undefined && planned === undefined && note === undefined) {
     throw new HttpError(400, "请选择要修改的地点信息。");
   }
   if (placeId) {
-    const update = db.prepare(
-      "UPDATE places SET name = COALESCE(?, name), lat = COALESCE(?, lat), " +
-      "lng = COALESCE(?, lng) WHERE id = ?"
-    ).bind(name?.trim() ?? null, lat ?? null, lng ?? null, placeId);
-    return writePlace(db, placeId, [update]);
+    const update = db.prepare(`
+      UPDATE places SET name = COALESCE(?1, name), lat = COALESCE(?2, lat), lng = COALESCE(?3, lng),
+        note = COALESCE(?4, note), planned = COALESCE(?5, planned), revision = revision + 1
+      WHERE id = ?6 AND (?7 IS NULL OR revision = ?7)
+        AND (?5 IS NOT 1 OR (
+          NOT EXISTS (SELECT 1 FROM place_photos WHERE place_id = ?6) AND
+          NOT EXISTS (SELECT 1 FROM coffee_visits WHERE place_id = ?6) AND
+          NOT EXISTS (SELECT 1 FROM records WHERE place_id = ?6)
+        ))
+    `).bind(name?.trim() ?? null, lat ?? null, lng ?? null, note?.trim() ?? null,
+      planned === undefined ? null : Number(planned), placeId, revision ?? null);
+    return writePlace(db, placeId, [update], [], true);
   }
   if (typeof data.id !== "string" || !UUID.test(data.id)) {
     throw new HttpError(400, "地点标识无效。");
   }
   const insert = db.prepare(
-    "INSERT INTO places (id, name, lat, lng) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO NOTHING"
-  ).bind(data.id, name.trim(), lat, lng);
+    "INSERT INTO places (id, name, lat, lng, planned, note) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING"
+  ).bind(data.id, name.trim(), lat, lng, Number(planned ?? false), note?.trim() ?? "");
   return writePlace(db, data.id, [insert]);
 }
 
@@ -266,14 +271,30 @@ async function route(request, env) {
   const method = request.method;
   if (path === "/api/session" && method === "POST") return startSession(request, env);
   const preview = /^\/api\/photos\/[^/]+\/preview$/.test(path);
-  const publicRead = method === "GET" && (path === "/api/photos" || path === "/api/places" || preview);
+  const entry = /^\/api\/(coffee|records)(?:\/([^/]+))?$/.exec(path);
+  const publicRead = method === "GET" && (path === "/api/photos" || path === "/api/places" ||
+    preview || (entry && !entry[2]));
   if (!publicRead) await requireEditor(request, env);
   if (path === "/api/session" && method === "GET") return Response.json({ ok: true });
-  if (path === "/api/places") {
-    if (method === "GET") {
-      const { results } = await env.DB.prepare(PLACES + " ORDER BY created_at DESC, id DESC").all();
-      return Response.json({ places: results.map(readPlace) });
+  if (entry) {
+    if (method === "GET" && !entry[2]) return readEntries(env.DB, entry[1]);
+    return writeEntry(env.DB, entry[1], entry[2], method, await readBody(request));
+  }
+  if (method === "GET" && (path === "/api/places" || path === "/api/places/editor")) {
+    const editor = path === "/api/places/editor";
+    const filter = editor ? "" : " WHERE planned = 0";
+    const { results } = await env.DB.prepare(PLACES + filter + " ORDER BY created_at DESC, id DESC").all();
+    const places = results.map(readPlace);
+    if (!editor) {
+      for (const place of places) {
+        delete place.note;
+        delete place.planned;
+        delete place.revision;
+      }
     }
+    return Response.json({ places });
+  }
+  if (path === "/api/places") {
     if (method === "POST") return savePlace(request, env.DB);
     throw new HttpError(405, "不支持这个操作。");
   }
@@ -281,7 +302,12 @@ async function route(request, env) {
   if (placeId && UUID.test(placeId)) {
     if (method === "PATCH") return savePlace(request, env.DB, placeId);
     if (method === "DELETE") {
-      await env.DB.prepare("DELETE FROM places WHERE id = ?").bind(placeId).run();
+      const revision = new URL(request.url).searchParams.get("revision");
+      const [removed, remains] = await env.DB.batch([
+        env.DB.prepare("DELETE FROM places WHERE id = ?1 AND (?2 IS NULL OR revision = ?2)").bind(placeId, revision),
+        env.DB.prepare("SELECT 1 FROM places WHERE id = ?").bind(placeId),
+      ]);
+      if (!removed.meta.changes && remains.results.length) throw new HttpError(409, "地点有改动，请刷新后再试。");
       return Response.json({ ok: true });
     }
     throw new HttpError(405, "不支持这个操作。");

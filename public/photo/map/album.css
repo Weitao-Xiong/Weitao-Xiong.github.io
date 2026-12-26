@@ -1,44 +1,40 @@
-#views {
-  display: flex;
-  align-items: center;
-  gap: clamp(14px, 4vw, 40px);
-  margin: 8px 0 10px;
-  border-bottom: 1px solid var(--rule);
-}
-#views button {
-  position: relative;
-  gap: 4px;
-  padding: 6px 0 10px;
-  font-size: 19px;
-  white-space: nowrap;
-  text-decoration: none;
-}
-#views button[aria-pressed=true] {color: var(--red)}
-#views button[aria-pressed=true]::after {
-  content: "";
-  position: absolute;
-  inset: auto -2px -2px;
-  height: 4px;
-  background: var(--red);
-  clip-path: polygon(0 25%, 84% 0, 100% 50%, 89% 85%, 4% 100%);
-}
 #footprints {padding: 12px 0 0}
 #footprints h1 {font-size: clamp(27px, 5vw, 40px)}
 #map-home, #edit-place, #tile-note {font-size: 16px}
 #map-tools {display: flex; align-items: center; gap: 24px; justify-content: space-between}
-#areas {display: flex; gap: 4px}
+#areas {
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  border-radius: 10px;
+  padding-inline: 4px;
+  background: #75511e0e;
+  box-shadow: inset 0 0 0 1px #88633124;
+}
+#areas::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 4px auto 4px 4px;
+  width: calc((100% - 8px) / 3);
+  border-radius: 7px;
+  background: var(--print);
+  box-shadow: 0 1px 3px #5739192b, inset 0 0 0 1px #5f4b2512;
+  opacity: 0;
+  transition: transform 210ms var(--ease-move), opacity 130ms ease-out;
+}
+#areas:has([aria-pressed=true])::before {opacity: 1}
+#areas:has([data-area=china][aria-pressed=true])::before {transform: translateX(100%)}
+#areas:has([data-area=malaysia][aria-pressed=true])::before {transform: translateX(200%)}
 #areas button {
-  padding: 6px 14px;
+  padding: 6px 12px;
   font-size: 17px;
   white-space: nowrap;
   text-decoration: none;
 }
-#areas button[aria-pressed=true] {
-  background: var(--ink);
-  color: var(--print);
-  border-radius: 2px;
-  transform: rotate(-1deg);
-}
+#areas button[aria-pressed=true] {color: var(--red)}
 #search-city {
   position: relative;
   display: flex;
@@ -50,9 +46,10 @@
   margin: 12px 0;
   background: var(--print);
   padding-inline: 12px 4px;
-  box-shadow: 0 1px 0 var(--rule);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  border-radius: 9px;
 }
-#search-city:focus-within {box-shadow: 0 2px 0 var(--ink)}
+#search-city:focus-within {box-shadow: inset 0 0 0 1.5px var(--ink)}
 #query, #place-name {
   width: 100%;
   min-height: 46px;
@@ -65,7 +62,7 @@
   background: var(--print);
   caret-color: var(--red);
 }
-#query {outline: none; padding-inline: 0 6px}
+#query {outline: none; padding-inline: 0 6px; background: transparent}
 #place-name::placeholder, #query::placeholder {color: var(--pencil); opacity: 1}
 #matches {
   position: absolute;
@@ -78,6 +75,7 @@
   overscroll-behavior: contain;
   overflow-wrap: anywhere;
   padding: 6px 14px;
+  border-radius: 9px;
   background: var(--print);
   box-shadow: 1px 6px 10px var(--shadow);
 }
@@ -124,14 +122,17 @@
 #atlas .leaflet-control-zoom {
   display: flex;
   border: none;
+  border-radius: 8px;
+  overflow: hidden;
   box-shadow: 1px 3px 6px var(--shadow);
   background: var(--print);
 }
 #atlas a {min-height: 0; padding: 0; gap: 0; color: var(--ink)}
 #atlas .leaflet-control-zoom a {
-  width: 40px;
-  height: 40px;
-  line-height: 40px;
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  border-radius: 0;
   background: transparent;
   border-color: var(--rule);
 }
@@ -224,7 +225,7 @@
 #place-list span + span {color: var(--pencil); white-space: nowrap; font-size: 16px}
 #place-editor, #place-detail {margin: 18px 0}
 #place-detail {scroll-margin-top: min(22dvh, 160px)}
-#place-name {margin: 8px 0; border: 1px solid var(--rule)}
+#place-name {margin: 8px 0; border: 1px solid var(--hairline); border-radius: 7px}
 #place-editor .row {gap: 8px; justify-content: end}
 #forget-place {margin-right: auto}
 #place-title, #picker-title {overflow-wrap: anywhere; font: 26px/1.4 var(--body)}
@@ -269,8 +270,6 @@
   #book.compact .controls {width: auto; flex-shrink: 0}
   #book.compact .book-heading {width: auto}
   #book.compact h1 {font-size: 27px}
-  #views {margin-block: 2px 6px; gap: 0; justify-content: space-between}
-  #views button {font-size: 17px}
   #footprints {padding-top: 2px}
   #map-tools {display: block}
   #areas {justify-content: space-between; margin: 4px 0 10px}
@@ -289,11 +288,85 @@
   #book.compact h1 {font-size: 22px}
   #book:has(#layout[hidden]) .primary {font-size: 16px; padding-inline: 10px}
   .date {font-size: 14px}
-  #views button, #place-editor button {font-size: 16px}
-  #map-tab svg {width: 17px}
+  #place-editor button {font-size: 16px}
   #footprints h1 {font-size: 23px}
   #footprints > .row {gap: 4px}
   #query {font-size: 16px}
   #search-city {padding-inline: 6px 0; gap: 5px}
   #place-editor .primary {padding-inline: 10px}
+}
+
+#map-key {justify-content: flex-start; gap: 6px 20px; margin-top: 6px}
+#map-key button {min-height: 44px; padding-inline: 0; gap: 4px; font-size: 17px; text-decoration: none}
+#map-key button {color: var(--pencil)}
+#map-key button[aria-pressed=true] {
+  color: var(--ink);
+  background: linear-gradient(transparent 61%, #e9be6159 61% 82%, transparent 82%);
+}
+#both-places svg {color: var(--red)}
+#next-places svg {stroke: #84561a; fill: #efc36c}
+html:not(.editing) #next-places::after {
+  content: ""; display: inline-block; width: 14px; height: 15px; margin-left: 2px;
+  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 16 18' xmlns='http://www.w3.org/2000/svg' fill='none' stroke='%23675d4e' stroke-width='1.5'%3E%3Crect x='2' y='7' width='12' height='10' rx='2'/%3E%3Cpath d='M5 7V4a3 3 0 1 1 6 0v3m-3 4v2'/%3E%3C/svg%3E") no-repeat center;
+}
+#map-key #draw-place {margin-left: auto; color: var(--red); padding-inline: 10px; box-shadow: inset 0 0 0 1px #9b382d4d}
+#draw-place::before {
+  content: ""; width: 13px; height: 13px; border: 1.5px solid currentColor; border-radius: 4px;
+  margin-right: 3px; transform: rotate(-14deg);
+  background: radial-gradient(circle at 28% 28%, currentColor 1px, transparent 1.5px),
+              radial-gradient(circle, currentColor 1px, transparent 1.5px),
+              radial-gradient(circle at 72% 72%, currentColor 1px, transparent 1.5px);
+  transition: transform 200ms var(--ease-out);
+}
+#draw-place:is(:active, [data-pressed])::before {transform: rotate(36deg)}
+.pin .wish-star {fill: #efc36c; stroke: #785217; width: 32px; stroke-width: 1.9}
+.pin svg + .wish-star {position: absolute; width: 21px; height: 22px; right: -2px; top: 11px}
+#place-list .next-trip span + span {color: #83511b}
+#place-list .next-trip span + span::before {
+  content: ""; display: inline-block; width: 15px; height: 15px; margin-right: 5px;
+  background: #b87f2b; clip-path: polygon(50% 1%,65% 34%,100% 39%,75% 63%,80% 99%,50% 82%,18% 99%,23% 63%,1% 39%,35% 34%);
+}
+#place-kind {display: flex; gap: 6px 20px; flex-wrap: wrap; padding: 0; margin: 0 0 10px; border: 0}
+#place-kind legend, #place-label, #note-label, #plan-privacy {font-size: 16px; color: var(--pencil)}
+#place-kind label {display: inline-flex; align-items: center; min-height: 44px; gap: 6px; cursor: pointer}
+#place-kind input {width: 18px; height: 18px; accent-color: var(--red); margin: 0}
+#place-note, #saved-note {font: 19px/1.65 var(--body); color: var(--ink)}
+#place-note {margin: 6px 0 10px}
+#plan-privacy {margin-bottom: 8px}
+#saved-note {
+  position: relative; width: min(96%, 530px); padding: 22px 17px 19px; margin: 22px auto;
+  background-color: #f7e7bb; color: #503c30; white-space: pre-wrap; overflow-wrap: anywhere;
+  transform: rotate(-1deg); box-shadow: 1px 4px 8px #61412625;
+}
+#saved-note::before {
+  position: absolute; content: ""; top: -8px; left: calc(50% - 38px); width: 76px; height: 21px;
+  background: #bb9e7070; transform: rotate(4deg);
+}
+#place-detail.drawn #place-title::before {content: "今天抽到"; display: block; font-size: 16px; color: var(--red)}
+#plan-actions {justify-content: flex-end; gap: 18px; margin-top: 14px}
+#place-links {display: flex; flex-wrap: wrap; gap: 8px; font-size: 17px; margin-block: 7px 12px}
+#place-links a {padding-inline: 11px}
+#place-links a::before {content: ""; width: 27px; aspect-ratio: 19/16; background: url("../../journal/tabs.webp") 66.6667% center / 400% 100% no-repeat}
+#place-links #song-here::before {background-position-x: 100%}
+@media(max-width: 660px) {
+  #map-key {margin-block: 4px; gap: 0 10px; justify-content: space-between}
+  #map-key button {font-size: 16px; gap: 2px}
+  #map-key svg {width: 17px}
+  #place-kind {gap: 0 14px; font-size: 17px}
+  #place-links {font-size: 16px}
+  #place-links a {gap: 4px; padding-inline: 8px}
+  #map-key #draw-place {padding-inline: 6px; font-size: 15px}
+  #map-key {gap: 0 5px}
+  #place-detail .primary {padding-inline: 12px}
+}
+@media(max-width: 370px) {
+  #map-key #draw-place {box-shadow: none; padding-inline: 0}
+  #draw-place::before {display: none}
+  #place-links a::before {width: 21px}
+  #place-links a {font-size: 15px; padding-inline: 6px}
+  #map-key button {font-size: 15px}
+  #map-key:has(#draw-place:not([hidden])) #both-places svg {display: none}
+  #place-kind {font-size: 16px; gap: 0 12px}
+  #place-kind input {width: 16px; height: 16px}
+  #plan-actions {font-size: 16px}
 }

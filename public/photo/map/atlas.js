@@ -1,5 +1,5 @@
 import './leaflet/leaflet.js';
-import {loadCatalog, readMap, setupSearch} from './search.js?v=3';
+import {loadCatalog, readMap, setupSearch} from './search.js?v=4';
 
 const L = window.L;
 const el = id => document.getElementById(id);
@@ -116,9 +116,11 @@ function addPaperMap(map, earth, regions, cities, pins, markPoint) {
   return {highlight, drawCities};
 }
 
-function pinIcon(name, active, draft) {
+function pinIcon(name, active, draft, planned, mixed = false) {
   const content = document.createElement('div');
-  content.innerHTML = '<svg viewBox="0 0 32 42" aria-hidden="true"><path d="M16 40C12 32 2 24 2 16a14 14 0 1 1 28 0c0 9-9 17-14 24Z"/><path d="M16 23c-10-6-8-12-4-12 2 0 3 1 4 3 1-2 2-3 4-3 4 0 6 6-4 12Z"/></svg>';
+  const pin = '<svg viewBox="0 0 32 42" aria-hidden="true"><path d="M16 40C12 32 2 24 2 16a14 14 0 1 1 28 0c0 9-9 17-14 24Z"/><path d="M16 23c-10-6-8-12-4-12 2 0 3 1 4 3 1-2 2-3 4-3 4 0 6 6-4 12Z"/></svg>';
+  const star = '<svg class="wish-star" viewBox="0 0 36 38" aria-hidden="true"><path d="M18 2 23 13 35 14 26 23 28 35 18 29 7 35 9 23 1 14 13 12Z"/></svg>';
+  content.innerHTML = mixed ? pin + star : planned ? star : pin;
   if (name || draft) {
     const label = document.createElement('span');
     label.textContent = name;
@@ -218,7 +220,7 @@ export async function createAtlas({selectPlace, markPoint, showPlaceList, change
     list.className = 'nearby-places';
     for (const place of group) {
       const item = document.createElement('button');
-      item.textContent = place.name + ' · ' + place.photoIds.length + ' 张';
+      item.textContent = place.name + (place.planned ? ' · 想去' : ' · ' + place.photoIds.length + ' 张');
       item.onclick = () => {
         map.closePopup();
         selectPlace(place.id);
@@ -245,14 +247,16 @@ export async function createAtlas({selectPlace, markPoint, showPlaceList, change
       const place = chosen || items[0];
       const multiple = items.length > 1;
       const label = multiple ? items.length + ' 个地点' : place.name;
-      const icon = pinIcon(label, chosen, false);
+      const mixed = items.some(item => !!item.planned !== !!place.planned);
+      const icon = pinIcon(label, chosen, false, place.planned, mixed);
       const marker = L.marker([place.lat, place.lng], {
         icon, title: label, interactive: !pending, keyboard: !pending,
         zIndexOffset: chosen ? 1000 : 0, riseOnHover: true
       });
       // Leaflet attaches existing pins after the initial zoom has finished.
       marker.on('add', () => {
-        marker.getElement().setAttribute('aria-label', multiple ? label : label + '，' + place.photoIds.length + ' 张照片');
+        const info = place.planned ? '想去的地方' : place.photoIds.length + ' 张照片';
+        marker.getElement().setAttribute('aria-label', multiple ? label : label + '，' + info);
       }).addTo(pins);
       const open = () => multiple ? chooseNearby(items) : selectPlace(place.id);
       marker.on('click', open);
@@ -262,7 +266,7 @@ export async function createAtlas({selectPlace, markPoint, showPlaceList, change
     }
     if (pending) {
       L.marker([pending.lat, pending.lng], {
-        icon: pinIcon(el('place-name').value, false, true), interactive: false, keyboard: false, zIndexOffset: 2000
+        icon: pinIcon(el('place-name').value, false, true, pending.planned), interactive: false, keyboard: false, zIndexOffset: 2000
       }).addTo(pins);
     }
   }
@@ -285,5 +289,12 @@ export async function createAtlas({selectPlace, markPoint, showPlaceList, change
     if (!inArea.some(item => item.id === place.id)) displayArea('');
     map.panTo([place.lat, place.lng], {animate: false});
   }
-  return {draw, center, overview};
+  function clear() {
+    resetSearch();
+    map.closePopup();
+    pins.clearLayers();
+    places = inArea = [];
+    pending = selected = null;
+  }
+  return {draw, center, overview, clear};
 }

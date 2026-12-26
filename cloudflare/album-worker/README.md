@@ -1,6 +1,6 @@
 # 两个人的相册
 
-GitHub Pages 的 `/photo/` 提供独立相册。访客可以浏览预览图、说明和足迹地图。Cloudflare Worker 校验编辑密码和临时会话，D1 保存顺序、说明和日期，Workers KV 保存原图。旧的邀请链接按访客权限打开。
+GitHub Pages 的 `/photo/`、`/places/`、`/coffee/`、`/records/` 分别提供相册、足迹、咖啡店护照和唱片架。访客可以浏览预览图、说明、公开足迹、咖啡手记和歌曲。想去的地方及全部地点便签仅编辑者可见。Cloudflare Worker 校验编辑密码和临时会话，D1 保存顺序、说明和日期，Workers KV 保存原图。旧的邀请链接按访客权限打开。
 
 ## 开通共享
 
@@ -22,7 +22,7 @@ npx wrangler --config wrangler.local.jsonc d1 migrations apply christmas-album -
 npx wrangler --config wrangler.local.jsonc deploy --secrets-file /path/to/private/secrets.json
 ```
 
-将输出的完整 HTTPS 域名填到 `public/photo/index.html` 的 `ALBUM_API_BASE`，去掉末尾斜杠。使用备用 Pages 网关时，将 `ALBUM_GATEWAY` 指向绑定同一个 Worker 的网关。
+将输出的完整 HTTPS 域名填到 `public/journal/session.js` 的 `ALBUM_API_BASE`，去掉末尾斜杠。使用备用 Pages 网关时，将 `ALBUM_GATEWAY` 指向绑定同一个 Worker 的网关。
 
 ## 页面接入
 
@@ -36,5 +36,8 @@ npx wrangler --config wrangler.local.jsonc deploy --secrets-file /path/to/privat
 - `PATCH /api/photos/:id` 接收 JSON，可单独或一起更新 `caption`、`date` 和 `wide`，返回 `{photo}`。说明最多 500 个字符，日期为 `YYYY-MM-DD`，均可用空字符串清除。发送 `{"wide": true}` 让照片占满整行，发送 `{"wide": false}` 恢复普通宽度。
 - `PATCH /api/photos/order` 接收 JSON `{ids: [...]}`，需按新顺序包含所有照片各一次。返回 `{photos}`。遇到 409 时先重新加载列表。
 - `DELETE /api/photos/:id` 删除照片，返回 `{ok: true}`。失败时可用相同 ID 重试。
+
+- `GET /api/places` 只返回去过的地点和照片关联。`GET /api/places/editor` 需要编辑会话，额外返回想去的地点、便签和版本。旧地点默认已去过。`POST /api/places` 可传入 `planned` 和 `note`，`PATCH /api/places/:id` 传 `planned: false` 可将计划改为公开足迹。
+- `GET /api/coffee` 和 `GET /api/records` 返回 `{entries}`。使用 `POST` 和唯一的 `id` 新增，同一 ID 可以重试。在资源路径追加 `/:id`，使用 `PATCH` 提交完整记录或 `DELETE` 删除，两者都要带当前 `revision`，版本冲突返回 409。歌曲的 `photoIds` 与歌曲信息同一事务保存。
 
 错误响应均为 `{error: "原因"}`。

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#224b3c">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>我们的唱片架 · 生活手帐</title>
+<link rel="icon" href="data:,">
+<link rel="preload" as="image" href="../journal/tabs.webp">
+<link rel="stylesheet" href="../journal/base.css?v=1">
+<link rel="stylesheet" href="../journal/entries.css?v=1">
+<link rel="stylesheet" href="shelf.css?v=1">
+</head>
+<body data-page="records">
+<main>
+  <header class="section-head">
+    <h1>我们的唱片架</h1>
+    <button class="primary" id="new-entry">收藏歌曲</button>
+  </header>
+  <p id="context" hidden></p>
+  <p id="status" role="status">正在整理唱片…</p>
+  <p id="error" role="alert" hidden></p>
+  <section id="pairing" aria-label="为照片选歌" hidden>
+    <a id="return-photo"><img alt="正在配歌的照片" width="80" height="76"><span>回到照片</span></a>
+    <div><h2>那天在听哪首歌？</h2><p id="paired-count" role="status"></p></div>
+  </section>
+  <section class="opening" id="empty" hidden>
+    <img src="turntable.webp" width="700" height="500" alt="木质唱机旁放着一杯馥芮白">
+    <div class="opening-copy">
+      <h2>第一首，放《exile》吗？</h2>
+      <p>有些歌听到的时候，<br>会想起某一个下午。</p>
+      <div class="row">
+        <button id="start-exile" class="ink-link">收藏《exile》</button>
+        <a href="https://music.apple.com/my/album/exile-feat-bon-iver/1524801260?i=1524801587" target="_blank" rel="noopener noreferrer">去听听 ↗</a>
+      </div>
+    </div>
+  </section>
+  <section id="listening" hidden aria-label="唱片手记"></section>
+  <section id="shelf" aria-label="收藏的歌" hidden></section>
+  <footer><span id="count"></span><button id="refresh">刷新唱片架</button></footer>
+  <noscript>请在浏览器中打开 JavaScript 来翻看唱片架。</noscript>
+</main>
+<dialog id="entry-dialog" aria-labelledby="entry-title">
+  <form id="entry-form">
+    <div class="row">
+      <h2 id="entry-title">收藏歌曲</h2>
+      <button type="button" id="cancel-entry">取消</button>
+    </div>
+    <div class="fields">
+      <label>歌名<input id="title" name="title" required maxlength="120" placeholder="exile" autocomplete="off"></label>
+      <label>歌手<input id="artist" name="artist" maxlength="120" placeholder="Taylor Swift" autocomplete="off"></label>
+    </div>
+    <div class="fields">
+      <label>哪一天<input type="date" id="date" name="date" min="0001-01-01" max="9999-12-31"></label>
+      <label>在哪儿听的<input id="location" name="location" maxlength="100" placeholder="回家的路上" autocomplete="off"></label>
+    </div>
+    <label id="places-label" hidden>从足迹里选<select id="place"></select></label>
+    <label>听到这首歌，想起了什么？<textarea id="note" name="note" maxlength="500" rows="3" placeholder="有些歌听到的时候，会想起某一个下午。"></textarea></label>
+    <label>音乐链接<input type="url" id="url" name="url" maxlength="2048" inputmode="url" placeholder="可留空，按歌名去音乐平台找" autocomplete="off"></label>
+    <details id="photo-picker">
+      <summary id="selection-label">给照片配歌</summary>
+      <div id="photo-options"></div>
+      <p id="picker-status" role="status" hidden></p>
+    </details>
+    <p class="visibility">持链接的朋友也能翻看这页。</p>
+    <p role="alert" id="form-error" hidden></p>
+    <div class="row actions">
+      <button type="button" id="delete-entry" class="danger" hidden>删除歌曲</button>
+      <button type="submit" id="save-entry" class="primary">放上唱片架</button>
+    </div>
+  </form>
+</dialog>
+<script src="../journal/session.js?v=1"></script>
+<script src="../journal/entries.js?v=1"></script>
+<script src="shelf.js?v=1"></script>
+</body>
+</html>

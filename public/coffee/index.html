@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#224b3c">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>咖啡店护照 · 生活手帐</title>
+<link rel="icon" href="data:,">
+<link rel="preload" as="image" href="../journal/tabs.webp">
+<link rel="stylesheet" href="../journal/base.css?v=1">
+<link rel="stylesheet" href="../journal/entries.css?v=1">
+<link rel="stylesheet" href="passport.css?v=1">
+</head>
+<body data-page="coffee">
+<main>
+  <header class="section-head">
+    <h1>咖啡店护照</h1>
+    <button class="primary" id="new-entry">记一杯</button>
+  </header>
+  <p id="context" hidden></p>
+  <p id="status" role="status">正在翻开护照…</p>
+  <p id="error" role="alert" hidden></p>
+  <section class="opening" id="empty" hidden>
+    <div id="first-stamp" aria-hidden="true"></div>
+    <div class="opening-copy">
+      <h2>第一枚章，留给哪家店？</h2>
+      <p>要是靠窗的位置还空着，<br>就点杯馥芮白，坐到太阳落山。</p>
+      <button class="ink-link" id="first-cup">盖下第一枚章</button>
+    </div>
+  </section>
+  <section id="stamps" aria-label="收集的咖啡店印章" hidden></section>
+  <section id="visits" aria-label="到店手记" hidden>
+    <div class="row">
+      <button id="back-to-stamps">回到印章页</button>
+      <button id="again" class="editor-only">再记一杯</button>
+    </div>
+    <div id="shop-heading"></div>
+    <div id="visit-lines"></div>
+  </section>
+  <footer><span id="count"></span><button id="refresh">刷新护照</button></footer>
+  <noscript>请在浏览器中打开 JavaScript 来翻看护照。</noscript>
+</main>
+<dialog id="entry-dialog" aria-labelledby="entry-title">
+  <form id="entry-form">
+    <div class="row">
+      <h2 id="entry-title">记一杯</h2>
+      <button type="button" id="cancel-entry">取消</button>
+    </div>
+    <label>咖啡店<input id="location" name="location" required maxlength="100" placeholder="Serene &amp; Stellar" autocomplete="off" list="past-shops"></label>
+    <datalist id="past-shops"></datalist>
+    <label id="places-label" hidden>从足迹里选<select id="place"></select></label>
+    <div class="fields">
+      <label>哪一天<input type="date" id="date" name="date" required min="0001-01-01" max="9999-12-31"></label>
+      <label>喝了什么<input id="drink" name="drink" maxlength="100" placeholder="馥芮白，少冰"></label>
+    </div>
+    <label>最喜欢的座位<input id="seat" name="seat" maxlength="120" placeholder="能看见湖的那张小圆桌"></label>
+    <label>一句关于这家店的话<textarea id="note" name="note" maxlength="500" rows="2" placeholder="店里的花，每周五都会换。"></textarea></label>
+    <fieldset id="revisit">
+      <legend>还想再来吗？</legend>
+      <label><input type="radio" name="revisit" value="yes">想再来</label>
+      <label><input type="radio" name="revisit" value="maybe">再看看</label>
+      <label><input type="radio" name="revisit" value="no">一次就好</label>
+    </fieldset>
+    <fieldset id="motifs">
+      <legend>给这家店挑枚章</legend>
+      <div id="motif-list"></div>
+    </fieldset>
+    <p id="same-stamp" hidden>这家店已经有章了，这一杯会记在同一页。</p>
+    <p class="visibility">持链接的朋友也能翻看这页。</p>
+    <p role="alert" id="form-error" hidden></p>
+    <div class="row actions">
+      <button type="button" id="delete-entry" class="danger" hidden>删除这次记录</button>
+      <button type="submit" id="save-entry" class="primary">盖章</button>
+    </div>
+  </form>
+</dialog>
+<script src="../journal/session.js?v=1"></script>
+<script src="../journal/entries.js?v=1"></script>
+<script src="passport.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+#first-stamp {display: flex; justify-content: center}
+.stamp {
+  position: relative; display: block; width: 100%; aspect-ratio: 1;
+  transform: rotate(var(--tilt)); color: var(--stamp-ink);
+}
+#first-stamp .stamp {width: min(100%, 296px)}
+.stamp .rim, .stamp svg {
+  position: absolute; width: 100%; height: 100%; inset: 0; pointer-events: none;
+}
+.stamp .rim {
+  background: currentColor;
+  -webkit-mask: url("rim.webp") center / contain no-repeat;
+  mask: url("rim.webp") center / contain no-repeat;
+}
+.stamp svg {overflow: visible; fill: currentColor; stroke: currentColor; stroke-width: .55px}
+.stamp text {font: 37px var(--body); letter-spacing: 1px; text-anchor: middle}
+.stamp .drawing {position: absolute; inset: 23% auto auto 16%; width: 68%; height: auto}
+#stamps {display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 34px 25px; padding: 35px 0 24px}
+.shop {
+  flex-direction: column; padding: 0; gap: 4px; text-decoration: none; align-self: start;
+  justify-self: center; width: min(100%, 220px); min-width: 0;
+}
+.shop .stamp {width: 92%; transition: transform .22s ease-out}
+.shop-name, #shop-heading h2 {overflow-wrap: anywhere; font-size: 21px; line-height: 1.35}
+.stamp-date, #shop-heading p {font-size: 16px; color: var(--pencil); font-variant-numeric: tabular-nums}
+.shop .stamp {margin-bottom: 7px}
+#visits {margin-top: 14px}
+#shop-heading {display: flex; gap: 24px; align-items: center; margin: 14px 0 21px}
+#shop-heading .stamp {flex: none; width: min(32%, 190px); animation: stamp-in .3s cubic-bezier(.16,1,.3,1)}
+#shop-heading h2 {font: 30px/1.3 var(--body); margin-bottom: 6px}
+#shop-heading h2 a {min-height: 0; text-underline-offset: .2em}
+#shop-heading > div {min-width: 0}
+#visit-lines {max-width: 690px; margin: auto}
+#visit-lines article {border-top: 1px dashed var(--rule); padding: 15px 0 19px; overflow-wrap: anywhere}
+#visit-lines p {color: var(--pencil); margin-top: 6px}
+#visit-lines .drink {font-size: 23px; color: var(--ink)}
+#visit-lines time {font-size: 17px; color: var(--red); font-variant-numeric: tabular-nums}
+#visit-lines .revisit-note {display: inline-block; font-size: 16px; color: var(--red); padding: 1px 9px; border: 1px solid; transform: rotate(-3deg)}
+#visit-lines blockquote {margin: 12px 0 10px; font-size: 20px; white-space: pre-wrap}
+#entry-form fieldset {margin: 0; padding: 0; border: 0; min-width: 0}
+#entry-form legend {padding: 0}
+#revisit {display: flex; flex-wrap: wrap; gap: 0 20px}
+#entry-form #revisit label {display: inline-flex; align-items: center; gap: 6px; min-height: 44px}
+#motif-list {display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: 8px; margin-top: 8px}
+#motif-list label {position: relative; cursor: pointer; border: 1px dashed transparent; border-radius: 7px}
+#motif-list label:has(:checked) {border-color: var(--red); background: var(--print); transform: rotate(-3deg)}
+#motif-list label:has(:focus-visible) {outline: 2px solid var(--red); outline-offset: 2px}
+#entry-form #revisit label {cursor: pointer}
+#motif-list img {display: block; width: 100%; height: auto; pointer-events: none}
+#motif-list input {position: absolute; opacity: 0}
+@keyframes stamp-in {from {transform: scale(1.25) rotate(-12deg); opacity: .4}}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .shop:hover .stamp {transform: rotate(0) translateY(-3px)}
+}
+@media (max-width:660px) {
+  #first-stamp {width: 100%}
+  #first-stamp .stamp {width: min(75%, 236px)}
+  #stamps {grid-template-columns: repeat(2,minmax(0,1fr)); gap: 26px 14px; padding: 24px 0}
+  #stamps:has(.shop:only-child) {grid-template-columns: minmax(0,1fr)}
+  .shop-name {font-size: 18px}
+  .stamp-date, #shop-heading p {font-size: 15px}
+  #shop-heading {gap: 12px; margin-top: 12px}
+  #shop-heading .stamp {width: 39%}
+  #shop-heading h2 {font-size: 23px}
+  #visits {margin-top: 4px}
+  #motif-list {grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px 12px}
+  #motif-list img {max-height: 65px; object-fit: contain}
+  #revisit {gap: 0 13px; font-size: 16px}
+}
+@media (max-width:370px) {
+  #revisit {gap: 0 10px}
+  #entry-form #revisit label {gap: 3px; font-size: 15px}
+  #shop-heading h2 {font-size: 20px}
+}
