@@ -258,9 +258,9 @@
 }
 @media (max-width:660px) {
   .date {font-size: 15px; letter-spacing: -.025em; margin-inline: 0}
-  #book:has(#layout[hidden]) header {flex-wrap: nowrap}
-  #book:has(#layout[hidden]) .controls {width: auto; flex-shrink: 0}
-  #book:has(#layout[hidden]) h1 {font-size: 27px}
+  #book.compact .controls {width: auto; flex-shrink: 0}
+  #book.compact .book-heading {width: auto}
+  #book.compact h1 {font-size: 27px}
   #views {margin-block: 2px 6px; gap: 0; justify-content: space-between}
   #views button {font-size: 17px}
   #footprints {padding-top: 2px}
@@ -278,7 +278,7 @@
   #place-title, #picker-title {font-size: 23px}
 }
 @media (max-width:370px) {
-  #book:has(#layout[hidden]) h1 {font-size: 22px}
+  #book.compact h1 {font-size: 22px}
   #book:has(#layout[hidden]) .primary {font-size: 16px; padding-inline: 10px}
   .date {font-size: 14px}
   #views button, #place-editor button {font-size: 16px}
