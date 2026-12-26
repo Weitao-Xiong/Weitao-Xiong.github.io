@@ -289,6 +289,17 @@ export async function createAtlas({selectPlace, markPoint, showPlaceList, change
     if (!inArea.some(item => item.id === place.id)) displayArea('');
     map.panTo([place.lat, place.lng], {animate: false});
   }
+  function nearbyPlaces(point) {
+    return places.map(place => ({place, distance: map.distance(place, point)}))
+      .filter(item => !item.place.planned && item.distance <= 200)
+      .sort((a, b) => a.distance - b.distance)
+      .slice(0, 3);
+  }
+  function previewCapture(point) {
+    resetSearch();
+    displayArea('');
+    map.setView(point, 17, {animate: false});
+  }
   function clear() {
     resetSearch();
     map.closePopup();
@@ -296,5 +307,5 @@ export async function createAtlas({selectPlace, markPoint, showPlaceList, change
     places = inArea = [];
     pending = selected = null;
   }
-  return {draw, center, overview, clear};
+  return {draw, center, nearbyPlaces, previewCapture, overview, clear};
 }

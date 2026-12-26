@@ -204,6 +204,10 @@ function lockAlbum() {
   if (!pendingUploads.length) dismissTransfer();
   arranging = false;
   selected = picked = draft = photoToPin = null;
+  el('capture-hint').hidden = true;
+  el('capture-text').textContent = '';
+  el('capture-source').replaceChildren();
+  el('nearby-list').replaceChildren();
   plansOnly = drawing = false;
   places = places.filter(place => !place.planned);
   for (const place of places) delete place.note;
@@ -338,6 +342,7 @@ function refresh(next = view, pin = null, restore = null) {
     render();
     if (switching) window.scrollTo(0, 0);
     if (view === 'map' && !activePlace) atlas.overview();
+    if (pin && !pin.points && canEdit()) findCapturePoints(pin);
     message('status', '');
     if (albumStore.shared && next === 'all') await offerImport();
   }, () => refresh(next, pin, restore), {reading: true});
@@ -806,7 +811,7 @@ function arrange(id) {
 async function loadAtlas() {
   if (atlas) return;
   try {
-    const {createAtlas} = await import('../map/atlas.js?v=4');
+    const {createAtlas} = await import('../map/atlas.js?v=5');
     atlas = await createAtlas({
       selectPlace, markPoint, showPlaceList, canEdit,
       changeArea() {
@@ -842,6 +847,80 @@ function showPlaceList(inView) {
   message('count', '图内 ' + rows.length + ' 个地点');
 }
 
+async function capturePoint(file) {
+  if (file.type === 'image/gif') return null;
+  try {
+    const {reader} = await import('./exif-gps.js?v=1');
+    const {gps, exif} = await reader.load(file);
+    const lat = gps?.Latitude;
+    const lng = gps?.Longitude;
+    // The map stops at 85°. Some cameras use 0,0 for a missing GPS fix.
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 85 ||
+        Math.abs(lng) > 180 || (lat === 0 && lng === 0)) return null;
+    if (!['N', 'S'].includes(exif.GPSLatitudeRef.value[0]) ||
+        !['E', 'W'].includes(exif.GPSLongitudeRef.value[0])) return null;
+    return {lat, lng};
+  } catch {
+    // Missing or unreadable metadata should leave the manual picker available.
+    return null;
+  }
+}
+
+async function findCapturePoints(pin) {
+  const sources = el('capture-source');
+  sources.replaceChildren();
+  sources.hidden = pin.ids.length === 1;
+  el('capture-text').hidden = !sources.hidden;
+  pin.points = [];
+  // Reuse the viewer's original. For a selection, read one file at a time.
+  for (const id of pin.ids) {
+    if (photoToPin !== pin || !canEdit()) return;
+    const print = photosById.get(id);
+    let point;
+    try {
+      const file = print.convertedSource || await imageFile(print);
+      point = await capturePoint(file);
+    } catch {
+      continue;
+    }
+    if (photoToPin !== pin || !canEdit()) return;
+    if (!point) continue;
+    if (sources.hidden) {
+      const nearest = atlas.nearbyPlaces(point)[0]?.place;
+      el('capture-text').textContent = nearest ? '拍摄地靠近' + nearest.name : '照片里有拍摄地点';
+    } else {
+      const number = photos.findIndex(photo => photo.id === id) + 1;
+      sources.add(new Option('第 ' + number + ' 张 · 拍摄地', String(pin.points.length)));
+    }
+    pin.points.push(point);
+    if (!activePlace && !draft) el('capture-hint').hidden = false;
+  }
+}
+
+el('preview-capture').onclick = () => {
+  if (!canEdit() || busy || draft) return;
+  const point = photoToPin?.points?.[Number(el('capture-source').value)];
+  if (!point) return;
+  atlas.previewCapture(point);
+  const list = el('nearby-list');
+  list.replaceChildren();
+  for (const {place, distance} of atlas.nearbyPlaces(point)) {
+    const button = document.createElement('button');
+    const detail = document.createElement('span');
+    button.type = 'button';
+    const linked = photoToPin.ids.every(id => place.photoIds.includes(id));
+    detail.textContent = linked ? '已关联' : '约 ' + Math.max(1, Math.round(distance)) + ' 米';
+    button.append(place.name, detail);
+    button.onclick = () => {
+      draft = null;
+      selectPlace(place.id);
+    };
+    list.append(button);
+  }
+  markPoint(point, '', {fromPhoto: true});
+  el('atlas').focus({preventScroll: true});
+};
+
 function renderMap() {
   if (picked) {
     el('picker-title').textContent = '挑照片放进「' + activePlace.name + '」';
@@ -855,6 +934,8 @@ function renderMap() {
   el('next-places').setAttribute('aria-label', canEdit() ? '下次一起去' : '下次一起去，输入编辑密码查看');
   el('draw-place').hidden = !wishCount;
   el('choose-hint').hidden = !photoToPin || !!draft;
+  el('capture-hint').hidden = !canEdit() || !photoToPin?.points?.length || !!activePlace || !!draft;
+  el('near-capture').hidden = !draft?.fromPhoto || !el('nearby-list').childElementCount;
   if (photoToPin) {
     el('choose-text').textContent = photoToPin.ids.length === 1 ? '为这张照片选个地点' :
       '为这 ' + photoToPin.ids.length + ' 张照片选个地点';
@@ -868,8 +949,12 @@ function renderMap() {
   if (draft) {
     el('place-kind').hidden = !!photoToPin || draft.editing;
     el('note-label').hidden = !!photoToPin;
-    el('save-place').textContent = draft.planned ? '保存心愿' : '保存地点';
-    message('plan-privacy', draft.planned ? '想去的地方仅在编辑时可见。' : '');
+    el('save-place').textContent = draft.fromPhoto ? '确认标记' : draft.planned ? '保存心愿' : '保存地点';
+    const privacy = draft.planned ? '想去的地方仅在编辑时可见。' : '';
+    const count = photoToPin?.ids.length;
+    const confirmNote = count > 1 ? '将关联所选的 ' + count + ' 张照片。' : '';
+    message('plan-privacy', draft.fromPhoto ?
+      confirmNote + '点地图可调整位置。确认后，持链接的人都能看到这个地点。' : privacy);
     el('forget-place').hidden = !draft.editing;
     el('place-label').textContent = draft.editing ? '修改名字，或点地图移动标记' : '给这个地方起个名字';
   } else if (activePlace) {
@@ -918,11 +1003,11 @@ function selectPlace(id, drawn = false) {
   el('place-detail').scrollIntoView({block: 'start'});
 }
 
-function markPoint({lat, lng}, suggestedName = '', editing = false) {
+function markPoint({lat, lng}, suggestedName = '', {editing = false, fromPhoto = false} = {}) {
   if (busy || !canEdit()) return;
   if (!draft) {
     const planned = editing ? !!activePlace.planned : plansOnly;
-    draft = {id: editing ? activePlace.id : crypto.randomUUID(), editing, suggestedName, planned};
+    draft = {id: editing ? activePlace.id : crypto.randomUUID(), editing, suggestedName, planned, fromPhoto};
     el('place-editor').elements.kind.value = planned ? 'planned' : 'visited';
     el('place-note').value = editing ? activePlace.note || '' : '';
     el('place-name').value = suggestedName;
@@ -1000,11 +1085,16 @@ el('map-home').onclick = () => {
   render();
   atlas.overview();
 };
-el('edit-place').onclick = () => markPoint(activePlace, activePlace.name, true);
+el('edit-place').onclick = () => markPoint(activePlace, activePlace.name, {editing: true});
 el('cancel-place').onclick = () => {
+  const fromPhoto = draft.fromPhoto;
   draft = null;
   render();
   if (activePlace) atlas.center(activePlace);
+  else if (fromPhoto) {
+    atlas.overview();
+    el('preview-capture').focus();
+  }
 };
 el('place-name').oninput = () => el('place-name').setCustomValidity('');
 el('place-editor').onsubmit = event => {
@@ -1017,7 +1107,7 @@ el('place-editor').onsubmit = event => {
     return;
   }
   run(async () => {
-    const {id, lat, lng, editing, planned} = draft;
+    const {id, lat, lng, editing, planned, fromPhoto} = draft;
     const note = el('place-note').value.trim();
     if (editing) {
       const changes = {};
@@ -1042,6 +1132,17 @@ el('place-editor').onsubmit = event => {
     if (!activePlace.planned) plansOnly = false;
     drawing = false;
     draft = null;
+    if (fromPhoto) {
+      try {
+        await linkPhotos(photosToAttach(), []);
+        photoToPin = null;
+      } catch (reason) {
+        // A retry should finish linking the photos without creating a second place.
+        render();
+        atlas.center(activePlace);
+        throw error('地点已保存，照片关联还没确认。请在这个地点重试。' + reason.message, reason.status);
+      }
+    }
     render();
     atlas.center(activePlace);
     el('place-detail').scrollIntoView({block: 'nearest'});
@@ -1307,6 +1408,8 @@ function upload(items, destination = null) {
             if (!photosById.has(item.saved.id)) {
               const print = makePrint(item.saved.id);
               print.file = file;
+              // Canvas drops HEIC metadata. Read the selected file only if the editor asks to pin it.
+              if (item.file && item.file !== file) print.convertedSource = item.file;
               photosById.set(item.saved.id, print);
               additions.push(item.saved);
             }

@@ -208,6 +208,47 @@
   to {transform: translateY(0); opacity: 1}
 }
 #tile-note, #choose-hint {color: var(--red); padding-top: 6px}
+#capture-hint {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  border-block: 1px dashed var(--rule);
+  font-size: 17px;
+}
+#capture-hint > div {display: flex; min-width: 0; align-items: center; gap: 6px}
+#capture-hint svg {flex: none; color: var(--red)}
+#capture-text {padding-block: 5px; overflow-wrap: anywhere; text-wrap: pretty}
+#capture-source {
+  min-height: 44px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+#preview-capture {
+  flex: none;
+  color: var(--red);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--rule);
+}
+#near-capture {margin: 0 0 14px; border-bottom: 1px dashed var(--rule)}
+#near-capture p, #nearby-list span {font-size: 16px; color: var(--pencil)}
+#nearby-list button {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  overflow-wrap: anywhere;
+  padding-inline: 0;
+}
+#nearby-list span {white-space: nowrap; color: var(--red)}
+@media (max-width: 370px) {
+  #capture-hint {font-size: 16px; gap: 4px}
+  #capture-hint svg {width: 17px}
+}
 .blank-page {text-wrap: balance; text-align: center; color: var(--pencil); margin: 24px 0}
 #place-list {margin: 10px 0 16px}
 #place-list button {
