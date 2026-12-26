@@ -1,5 +1,5 @@
-@font-face{font-family:NotebookInk;src:url('NotebookInk.woff?v=1') format('woff');font-display:swap}
-@font-face{font-family:LetterHand;src:url('LetterHand.woff?v=1') format('woff');font-display:swap}
+@font-face{font-family:NotebookInk;src:url('NotebookInk.woff?v=2') format('woff');font-display:swap}
+@font-face{font-family:LetterHand;src:url('LetterHand.woff?v=2') format('woff');font-display:swap}
 @font-face{font-family:MoreHand;src:url('MoreHand.woff2?v=1') format('woff2');font-display:swap;unicode-range:U+3400-9FFF}
 :root{
   --paper:#f9f1e6; --print:#fffaf0; --ink:#214a3a; --pencil:#675d4e; --red:#9b382d;

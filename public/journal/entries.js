@@ -41,9 +41,9 @@ function today() {
 
 function setBusy(value, {reading = false} = {}) {
   busy = value;
-  // Switching chapters is safe during a read, even on a slow connection.
+  // Navigation and the local album catalog can be used while the journal loads.
   for (const section of document.querySelector('main').children) {
-    section.inert = value && !(reading && section.id === 'journal-tools');
+    section.inert = value && !(reading && section.matches('#journal-tools, [data-readable]'));
   }
   el('access').disabled = value;
   el('refresh').setAttribute('aria-busy', String(value && reading));

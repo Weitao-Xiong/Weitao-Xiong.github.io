@@ -1,0 +1,163 @@
+'use strict';
+
+// The six sleeves and letters come from the Christmas card. Only catalog
+// metadata lives here. Each title opens its own track on Apple Music.
+const albums = [
+  {
+    key: 'red', title: 'Red', edition: 'Taylor’s Version',
+    note: '天冷的时候，适合把歌听久一点。你慢慢听，我去把咖啡续上。',
+    id: '1590368448', slug: 'red-taylors-version-a-message-from-taylor',
+    tracks: [
+      {id: '1590368450', title: "State Of Grace", slug: 'state-of-grace-taylors-version'},
+      {id: '1590368453', title: "Red", slug: 'red-taylors-version'},
+      {id: '1590368454', title: "Treacherous", slug: 'treacherous-taylors-version'},
+      {id: '1590368455', title: "I Knew You Were Trouble", slug: 'i-knew-you-were-trouble-taylors-version'},
+      {id: '1590368456', title: "All Too Well", slug: 'all-too-well-taylors-version'},
+      {id: '1590368457', title: "22", slug: '22-taylors-version'},
+      {id: '1590368458', title: "I Almost Do", slug: 'i-almost-do-taylors-version'},
+      {id: '1590368461', title: "We Are Never Ever Getting Back Together", slug: 'we-are-never-ever-getting-back-together-taylors-version'},
+      {id: '1590368462', title: "Stay Stay Stay", slug: 'stay-stay-stay-taylors-version'},
+      {id: '1590368463', title: "The Last Time (feat. Gary Lightbody)", slug: 'the-last-time-taylors-version-feat-gary-lightbody'},
+      {id: '1590368464', title: "Holy Ground", slug: 'holy-ground-taylors-version'},
+      {id: '1590368465', title: "Sad Beautiful Tragic", slug: 'sad-beautiful-tragic-taylors-version'},
+      {id: '1590368737', title: "The Lucky One", slug: 'the-lucky-one-taylors-version'},
+      {id: '1590368740', title: "Everything Has Changed (feat. Ed Sheeran)", slug: 'everything-has-changed-taylors-version-feat-ed-sheeran'},
+      {id: '1590368743', title: "Starlight", slug: 'starlight-taylors-version'},
+      {id: '1590368745', title: "Begin Again", slug: 'begin-again-taylors-version'},
+      {id: '1590368746', title: "The Moment I Knew", slug: 'the-moment-i-knew-taylors-version'},
+      {id: '1590368747', title: "Come Back...Be Here", slug: 'come-back-be-here-taylors-version'},
+      {id: '1590368749', title: "Girl At Home", slug: 'girl-at-home-taylors-version'},
+      {id: '1590368752', title: "State Of Grace (Acoustic Version)", slug: 'state-of-grace-acoustic-version-taylors-version'},
+      {id: '1590368753', title: "Ronan", slug: 'ronan-taylors-version'},
+      {id: '1590368754', title: "Better Man", slug: 'better-man-taylors-version-from-the-vault'},
+      {id: '1590368762', title: "Nothing New (feat. Phoebe Bridgers)", slug: 'nothing-new-taylors-version-from-the-vault-feat'},
+      {id: '1590368765', title: "Babe", slug: 'babe-taylors-version-from-the-vault'},
+      {id: '1590368886', title: "Message In A Bottle", slug: 'message-in-a-bottle-taylors-version-from-the-vault'},
+      {id: '1590368889', title: "I Bet You Think About Me (feat. Chris Stapleton)", slug: 'i-bet-you-think-about-me-taylors-version-from-the'},
+      {id: '1590368890', title: "Forever Winter", slug: 'forever-winter-taylors-version-from-the-vault'},
+      {id: '1590368892', title: "Run (feat. Ed Sheeran)", slug: 'run-taylors-version-from-the-vault-feat-ed-sheeran'},
+      {id: '1590368893', title: "The Very First Night", slug: 'the-very-first-night-taylors-version-from-the-vault'},
+      {id: '1590368894', title: "All Too Well (10 Minute Version)", slug: 'all-too-well-10-minute-version-taylors-version-from'},
+      {id: '1590368895', title: "A Message From Taylor", slug: 'a-message-from-taylor'}
+    ]
+  },
+  {
+    key: '1989', title: '1989', edition: 'Taylor’s Version',
+    note: '这张留给想出门的那天。耳机戴好，沿着海边走，走到想回家为止。',
+    id: '1708308989', slug: '1989-taylors-version',
+    tracks: [
+      {id: '1708308990', title: "Welcome To New York", slug: 'welcome-to-new-york-taylors-version'},
+      {id: '1708308993', title: "Blank Space", slug: 'blank-space-taylors-version'},
+      {id: '1708308996', title: "Style", slug: 'style-taylors-version'},
+      {id: '1708309000', title: "Out Of The Woods", slug: 'out-of-the-woods-taylors-version'},
+      {id: '1708309001', title: "All You Had To Do Was Stay", slug: 'all-you-had-to-do-was-stay-taylors-version'},
+      {id: '1708309002', title: "Shake It Off", slug: 'shake-it-off-taylors-version'},
+      {id: '1708309004', title: "I Wish You Would", slug: 'i-wish-you-would-taylors-version'},
+      {id: '1708309005', title: "Bad Blood", slug: 'bad-blood-taylors-version'},
+      {id: '1708309186', title: "Wildest Dreams", slug: 'wildest-dreams-taylors-version'},
+      {id: '1708309188', title: "How You Get The Girl", slug: 'how-you-get-the-girl-taylors-version'},
+      {id: '1708309189', title: "This Love", slug: 'this-love-taylors-version'},
+      {id: '1708309190', title: "I Know Places", slug: 'i-know-places-taylors-version'},
+      {id: '1708309193', title: "Clean", slug: 'clean-taylors-version'},
+      {id: '1708309195', title: "Wonderland", slug: 'wonderland-taylors-version'},
+      {id: '1708309198', title: "You Are In Love", slug: 'you-are-in-love-taylors-version'},
+      {id: '1708309200', title: "New Romantics", slug: 'new-romantics-taylors-version'},
+      {id: '1708309202', title: "\"Slut!\"", slug: 'slut-taylors-version-from-the-vault'},
+      {id: '1708309203', title: "Say Don't Go", slug: 'say-dont-go-taylors-version-from-the-vault'},
+      {id: '1708309206', title: "Now That We Don't Talk", slug: 'now-that-we-dont-talk-taylors-version-from-the-vault'},
+      {id: '1708309208', title: "Suburban Legends", slug: 'suburban-legends-taylors-version-from-the-vault'},
+      {id: '1708309430', title: "Is It Over Now?", slug: 'is-it-over-now-taylors-version-from-the-vault'}
+    ]
+  },
+  {
+    key: 'lover', title: 'Lover', edition: '',
+    note: '这张留给有太阳的下午。如果今天阴天，就先借一点封面上的粉色。',
+    id: '1468058165', slug: 'lover',
+    tracks: [
+      {id: '1468058169', title: "I Forgot That You Existed", slug: 'i-forgot-that-you-existed'},
+      {id: '1468058171', title: "Cruel Summer", slug: 'cruel-summer'},
+      {id: '1468058173', title: "Lover", slug: 'lover'},
+      {id: '1468058176', title: "The Man", slug: 'the-man'},
+      {id: '1468058177', title: "The Archer", slug: 'the-archer'},
+      {id: '1468058178', title: "I Think He Knows", slug: 'i-think-he-knows'},
+      {id: '1468058180', title: "Miss Americana & The Heartbreak Prince", slug: 'miss-americana-the-heartbreak-prince'},
+      {id: '1468058181', title: "Paper Rings", slug: 'paper-rings'},
+      {id: '1468058184', title: "Cornelia Street", slug: 'cornelia-street'},
+      {id: '1468058185', title: "Death By A Thousand Cuts", slug: 'death-by-a-thousand-cuts'},
+      {id: '1468058696', title: "London Boy", slug: 'london-boy'},
+      {id: '1468058699', title: "Soon You’ll Get Better (feat. The Chicks)", slug: 'soon-youll-get-better-feat-the-chicks'},
+      {id: '1468058701', title: "False God", slug: 'false-god'},
+      {id: '1468058704', title: "You Need To Calm Down", slug: 'you-need-to-calm-down'},
+      {id: '1468058705', title: "Afterglow", slug: 'afterglow'},
+      {id: '1468058706', title: "ME! (feat. Brendon Urie of Panic! At The Disco)", slug: 'me-feat-brendon-urie-of-panic-at-the-disco'},
+      {id: '1468058707', title: "It’s Nice To Have A Friend", slug: 'its-nice-to-have-a-friend'},
+      {id: '1468058708', title: "Daylight", slug: 'daylight'}
+    ]
+  },
+  {
+    key: 'midnights', title: 'Midnights', edition: '',
+    note: '如果今晚还不困，就再听一首。窗外很安静，歌里有人陪你醒着。',
+    id: '1649434004', slug: 'midnights',
+    tracks: [
+      {id: '1649434280', title: "Lavender Haze", slug: 'lavender-haze'},
+      {id: '1649434289', title: "Maroon", slug: 'maroon'},
+      {id: '1649434293', title: "Anti-Hero", slug: 'anti-hero'},
+      {id: '1649434297', title: "Snow On The Beach (feat. Lana Del Rey)", slug: 'snow-on-the-beach-feat-lana-del-rey'},
+      {id: '1649434298', title: "You're On Your Own, Kid", slug: 'youre-on-your-own-kid'},
+      {id: '1649434301', title: "Midnight Rain", slug: 'midnight-rain'},
+      {id: '1649434304', title: "Question...?", slug: 'question'},
+      {id: '1649434486', title: "Vigilante Shit", slug: 'vigilante-shit'},
+      {id: '1649434489', title: "Bejeweled", slug: 'bejeweled'},
+      {id: '1649434492', title: "Labyrinth", slug: 'labyrinth'},
+      {id: '1649434498', title: "Karma", slug: 'karma'},
+      {id: '1649434507', title: "Sweet Nothing", slug: 'sweet-nothing'},
+      {id: '1649434512', title: "Mastermind", slug: 'mastermind'},
+      {id: '1649434515', title: "Meet me at midnight", slug: 'meet-me-at-midnight'}
+    ]
+  },
+  {
+    key: 'reputation', title: 'reputation', edition: '',
+    note: '今天想把音量开大一点也可以。听到喜欢的那句，就跟着唱吧。',
+    id: '1440933849', slug: 'reputation',
+    tracks: [
+      {id: '1440934248', title: "...Ready For It?", slug: 'ready-for-it'},
+      {id: '1440934249', title: "End Game (feat. Ed Sheeran & Future)", slug: 'end-game-feat-ed-sheeran-future'},
+      {id: '1440934251', title: "I Did Something Bad", slug: 'i-did-something-bad'},
+      {id: '1440934252', title: "Don’t Blame Me", slug: 'dont-blame-me'},
+      {id: '1440934254', title: "Delicate", slug: 'delicate'},
+      {id: '1440934255', title: "Look What You Made Me Do", slug: 'look-what-you-made-me-do'},
+      {id: '1440934257', title: "So It Goes...", slug: 'so-it-goes'},
+      {id: '1440934258', title: "Gorgeous", slug: 'gorgeous'},
+      {id: '1440934262', title: "Getaway Car", slug: 'getaway-car'},
+      {id: '1440934264', title: "King of My Heart", slug: 'king-of-my-heart'},
+      {id: '1440934269', title: "Dancing With Our Hands Tied", slug: 'dancing-with-our-hands-tied'},
+      {id: '1440934421', title: "Dress", slug: 'dress'},
+      {id: '1440934423', title: "This Is Why We Can’t Have Nice Things", slug: 'this-is-why-we-cant-have-nice-things'},
+      {id: '1440934430', title: "Call It What You Want", slug: 'call-it-what-you-want'},
+      {id: '1440934434', title: "New Year’s Day", slug: 'new-years-day'}
+    ]
+  },
+  {
+    key: 'folklore', title: 'folklore', edition: '',
+    note: '《exile》就在这张里。咖啡还热着，先坐下来，把喜欢的歌再听一遍。',
+    id: '1524801260', slug: 'folklore',
+    tracks: [
+      {id: '1524801274', title: "the 1", slug: 'the-1'},
+      {id: '1524801580', title: "cardigan", slug: 'cardigan'},
+      {id: '1524801586', title: "the last great american dynasty", slug: 'the-last-great-american-dynasty'},
+      {id: '1524801587', title: "exile (feat. Bon Iver)", slug: 'exile-feat-bon-iver'},
+      {id: '1524801591', title: "my tears ricochet", slug: 'my-tears-ricochet'},
+      {id: '1524801601', title: "mirrorball", slug: 'mirrorball'},
+      {id: '1524801939', title: "seven", slug: 'seven'},
+      {id: '1524801944', title: "august", slug: 'august'},
+      {id: '1524801960', title: "this is me trying", slug: 'this-is-me-trying'},
+      {id: '1524801964', title: "illicit affairs", slug: 'illicit-affairs'},
+      {id: '1524802183', title: "invisible string", slug: 'invisible-string'},
+      {id: '1524802187', title: "mad woman", slug: 'mad-woman'},
+      {id: '1524802194', title: "epiphany", slug: 'epiphany'},
+      {id: '1524802201', title: "betty", slug: 'betty'},
+      {id: '1524802476', title: "peace", slug: 'peace'},
+      {id: '1524802480', title: "hoax", slug: 'hoax'}
+    ]
+  }
+];
