@@ -534,14 +534,33 @@ async function loadImage(id, retry = 0) {
   }
 }
 
+// Leave connections free for the opened photo, its notes and page navigation.
+// A tap calls loadImage directly, ahead of speculative gallery work.
+const queuedPrints = new Set();
+const galleryLimit = navigator.connection?.saveData ? 1 : 3;
+let activePrints = 0;
+function fetchNearby() {
+  if (document.hidden) return;
+  for (const node of queuedPrints) {
+    if (activePrints >= galleryLimit) break;
+    queuedPrints.delete(node);
+    nearby.unobserve(node);
+    if (node.hidden || !node.isConnected) continue;
+    activePrints++;
+    loadImage(node.dataset.id).finally(() => {
+      activePrints--;
+      fetchNearby();
+    });
+  }
+}
 const nearby = new IntersectionObserver(entries => {
   for (const entry of entries) {
-    if (entry.isIntersecting) {
-      nearby.unobserve(entry.target);
-      loadImage(entry.target.dataset.id);
-    }
+    if (entry.isIntersecting) queuedPrints.add(entry.target);
+    else queuedPrints.delete(entry.target);
   }
-}, {rootMargin: navigator.connection?.saveData ? '60px' : '450px'});
+  fetchNearby();
+}, {rootMargin: navigator.connection?.saveData ? '60px' : '280px'});
+document.addEventListener('visibilitychange', fetchNearby);
 
 function makePrint(id) {
   const node = document.createElement('figure');
@@ -649,6 +668,7 @@ el('photo-filter').oninput = () => {
 el('close-search').onclick = closeSearch;
 
 function removePrint(print) {
+  queuedPrints.delete(print.node);
   nearby.unobserve(print.node);
   print.node.remove();
   if (print.url) URL.revokeObjectURL(print.url);
@@ -735,6 +755,7 @@ function render() {
     if (hidden !== print.node.hidden) print.node.hidden = hidden;
     if (gallery.children[index] !== print.node) gallery.insertBefore(print.node, gallery.children[index] || null);
     if (hidden) {
+      queuedPrints.delete(print.node);
       nearby.unobserve(print.node);
       return;
     }
