@@ -34,7 +34,7 @@ h1,h2,p,figure{margin:0}
 .stack:before,.stack:after{content:"";position:absolute;border:1px solid #b9ae95;z-index:-1;box-shadow:0 7px 18px #081d1740;pointer-events:none}
 .paper,.sheet-page,.scene,.art-side{position:relative}
 .js .sheet-page:not(.current){display:none}
-.page-enter{animation:unfold .45s cubic-bezier(.19,.8,.28,1) both;transform-origin:50% 5%}
+.page-enter{animation:unfold .28s cubic-bezier(.19,.8,.28,1) both;transform-origin:50% 5%}
 @keyframes unfold{from{opacity:.32;transform:perspective(1200px) translateY(-5px) rotateX(-8deg)}to{opacity:1;transform:none}}
 .cover{display:grid;align-items:center;position:relative}
 .scene-image{display:block;width:100%;height:auto}
@@ -245,8 +245,9 @@ body>.snow-layer{position:fixed;--snow-height:100vh}
 .open-record{position:relative;width:100%;aspect-ratio:1.15;display:flex;align-items:center}
 .open-record .detail-cover{position:relative;display:block;width:75%;height:auto;aspect-ratio:1;object-fit:cover;background:var(--album-sleeve);box-shadow:2px 6px 12px var(--album-shadow);transform:rotate(-5deg);z-index:1}
 .detail-cover img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover}
-.vinyl-disc{position:absolute;width:72%;aspect-ratio:1;right:0;border-radius:50%;background:repeating-radial-gradient(circle,var(--record-dark) 0 2px,var(--record-groove) 2.5px 3px,var(--record-dark) 3.5px 5px);display:grid;place-items:center;transform:translateX(-22%);transition:transform .65s cubic-bezier(.16,1,.3,1)}
-.has-album .vinyl-disc{transform:translateX(0)}
+.vinyl-disc{position:absolute;width:72%;aspect-ratio:1;right:0;border-radius:50%;background:repeating-radial-gradient(circle,var(--record-dark) 0 2px,var(--record-groove) 2.5px 3px,var(--record-dark) 3.5px 5px);display:grid;place-items:center}
+.has-album .vinyl-disc{animation:slide-record .32s cubic-bezier(.16,1,.3,1)}
+@keyframes slide-record{from{transform:translateX(-22%)}}
 .record-label{width:32%;aspect-ratio:1;border-radius:50%;background:var(--record-label);color:var(--album-label-ink);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;font:14px/1 var(--latin);transform:rotate(12deg)}
 .record-label:after{content:"";width:5px;height:5px;border-radius:50%;background:var(--record-hole)}
 .album-note h3{font:400 clamp(42px,4.7vw,62px)/1.04 var(--latin);color:var(--album-accent);margin:0;overflow-wrap:break-word;min-width:0}
@@ -310,7 +311,7 @@ html:not(.js) .albums{display:none}
  .record-label{font-size:13px;gap:5px}
 }
 @media(max-width:350px){.albums{padding:22px 18px 17px}.album-heading h2{font-size:27px}.record-case{width:66px}.album-heading p{font-size:17px}.album-shelf{gap:16px 21px}.album-title{font-size:29px}.album-edition{font-size:13px}.album-note .detail-message{font-size:19px}.album-note .action-row{gap:12px}}
-@media(prefers-reduced-motion:reduce){.vinyl-disc,.album-sleeve{transition:none}}
+@media(prefers-reduced-motion:reduce){.album-sleeve{transition:none}}
 /* A paper corner invites a tap. Each note opens beside the drawing that keeps it. */
 .note-trail{display:flex;align-items:center;justify-content:space-between;gap:7px 20px;flex-wrap:wrap;padding:16px 32px 5px;color:var(--pencil);font:16px/1.5 var(--body)}
 .note-progress-actions{display:flex;align-items:center;gap:14px}
@@ -367,6 +368,7 @@ html:not(.js) .albums{display:none}
 #wish-intro .action-row{margin:0 0 12px;gap:22px}
 #wish-intro .wish-hint{margin-bottom:8px}
 html:has(#memories-dialog[open]){overflow:hidden}
+html:has(#memories-dialog[open]) .snow-layer i{animation-play-state:paused!important}
 #memories-dialog{inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:var(--cloth)}
 #memories-dialog:not([open]){display:none}
 #memories-dialog[open]{display:flex;flex-direction:column}
@@ -615,7 +617,7 @@ pauseSnowInBackground();
 
 // The album invitation stays in the URL fragment, out of requests to GitHub Pages.
 const albumInvite = new URLSearchParams(location.hash.slice(1)).get('album');
-const albumHash = /^[A-Za-z0-9_-]{43}$/.test(albumInvite) ? '#album=' + albumInvite : '';
+const albumHash = /^(?:[A-Za-z0-9_-]{43}|[a-f0-9]{64})$/i.test(albumInvite) ? '#album=' + albumInvite : '';
 const christmasAt = Date.parse(byId('delivery-time').dateTime);
 let countdownTimer = 0;
 function updateCountdown() {
@@ -891,29 +893,39 @@ function syncAlbumListenButton() {
   byId('listen-album').textContent = active ? '查看歌单' : '试听这张';
   byId('listen-album').setAttribute('aria-expanded', String(active));
 }
-function clampPlayerPosition() {
-  if (playerWindow.hidden || !playerWindow.classList.contains('compact')) return;
+function playerBounds() {
   const viewport = window.visualViewport;
-  const leftEdge = (viewport ? viewport.offsetLeft : 0) + 8;
-  const topEdge = (viewport ? viewport.offsetTop : 0) + 8;
-  const rightEdge = leftEdge + (viewport ? viewport.width : innerWidth) - 16;
-  const bottomEdge = topEdge + (viewport ? viewport.height : innerHeight) - 16;
-  playerWindow.style.maxWidth = (rightEdge - leftEdge) + 'px';
-  playerWindow.style.maxHeight = (bottomEdge - topEdge) + 'px';
-  const rect = playerWindow.getBoundingClientRect();
-  const x = playerPosition ? playerPosition.x : rect.left;
-  const y = playerPosition ? playerPosition.y : rect.top;
-  playerPosition = {
-    x: Math.max(leftEdge, Math.min(x, rightEdge - rect.width)),
-    y: Math.max(topEdge, Math.min(y, bottomEdge - rect.height))
+  return {
+    left: (viewport?.offsetLeft ?? 0) + 8,
+    top: (viewport?.offsetTop ?? 0) + 8,
+    width: (viewport?.width ?? innerWidth) - 16,
+    height: (viewport?.height ?? innerHeight) - 16
   };
+}
+function boundedPosition(x, y, rect, bounds) {
+  return {
+    x: Math.max(bounds.left, Math.min(x, bounds.left + bounds.width - rect.width)),
+    y: Math.max(bounds.top, Math.min(y, bounds.top + bounds.height - rect.height))
+  };
+}
+function placePlayer() {
   playerWindow.style.left = playerPosition.x + 'px';
   playerWindow.style.top = playerPosition.y + 'px';
   playerWindow.style.right = 'auto';
   playerWindow.style.bottom = 'auto';
 }
+function clampPlayerPosition() {
+  if (playerWindow.hidden || !playerWindow.classList.contains('compact')) return;
+  const bounds = playerBounds();
+  playerWindow.style.maxWidth = bounds.width + 'px';
+  playerWindow.style.maxHeight = bounds.height + 'px';
+  const rect = playerWindow.getBoundingClientRect();
+  playerPosition = boundedPosition(playerPosition?.x ?? rect.left, playerPosition?.y ?? rect.top, rect, bounds);
+  placePlayer();
+}
 function syncPlayerLayout() {
   if (!albumStreamOpen) return;
+  finishPlayerDrag();
   const docked = current === 3 && !byId('album-detail').hidden && chosenAlbum === streamedAlbum;
   const wasDocked = playerWindow.classList.contains('docked');
   playerWindow.classList.toggle('docked', docked);
@@ -944,6 +956,7 @@ function syncPlayerLayout() {
   clampPlayerPosition();
 }
 function closeApplePlayer(resumeMusic = true) {
+  finishPlayerDrag();
   const wasOpen = albumStreamOpen;
   clearTimeout(appleLoadTimer);
   byId('apple-player-host').replaceChildren();
@@ -960,29 +973,37 @@ const playerHandle = byId('player-drag');
 let playerDrag = null;
 playerHandle.addEventListener('pointerdown', event => {
   if (!playerWindow.classList.contains('compact') || !event.isPrimary || event.button !== 0) return;
-  const rect = playerWindow.getBoundingClientRect();
-  playerDrag = {id:event.pointerId, x:event.clientX, y:event.clientY, left:rect.left, top:rect.top};
+  playerDrag = {
+    id: event.pointerId, x: event.clientX, y: event.clientY,
+    rect: playerWindow.getBoundingClientRect(), bounds: playerBounds()
+  };
   playerHandle.setPointerCapture(event.pointerId);
   playerWindow.classList.add('dragging');
 });
 playerHandle.addEventListener('pointermove', event => {
   if (!playerDrag || playerDrag.id !== event.pointerId) return;
+  const {rect, bounds, x, y} = playerDrag;
   playerMoved = true;
-  playerPosition = {x:playerDrag.left + event.clientX - playerDrag.x, y:playerDrag.top + event.clientY - playerDrag.y};
-  clampPlayerPosition();
+  playerPosition = boundedPosition(rect.left + event.clientX - x, rect.top + event.clientY - y, rect, bounds);
+  playerWindow.style.transform = 'translate3d(' + (playerPosition.x - rect.left) + 'px,' + (playerPosition.y - rect.top) + 'px,0)';
 });
-function finishPlayerDrag() {
+function finishPlayerDrag(event) {
+  if (!playerDrag || (event?.pointerId !== undefined && event.pointerId !== playerDrag.id)) return;
   playerDrag = null;
+  if (playerPosition) placePlayer();
+  playerWindow.style.transform = '';
   playerWindow.classList.remove('dragging');
 }
 playerHandle.addEventListener('pointerup', finishPlayerDrag);
 playerHandle.addEventListener('pointercancel', finishPlayerDrag);
 playerHandle.addEventListener('lostpointercapture', finishPlayerDrag);
+window.addEventListener('blur', finishPlayerDrag);
 playerHandle.addEventListener('keydown', event => {
   const moves = {ArrowLeft:[-1,0], ArrowRight:[1,0], ArrowUp:[0,-1], ArrowDown:[0,1]};
   const move = moves[event.key];
   if (!move || !playerWindow.classList.contains('compact')) return;
   event.preventDefault();
+  finishPlayerDrag();
   const rect = playerWindow.getBoundingClientRect();
   const step = event.shiftKey ? 40 : 12;
   playerMoved = true;
@@ -1048,8 +1069,6 @@ function selectAlbum(albumKey) {
   byId('album-catalog').hidden = true;
   byId('album-detail').hidden = false;
   byId('choose-album-again').hidden = false;
-  // Let the record begin inside its sleeve before it slides out.
-  void albumsPage.offsetWidth;
   albumsPage.classList.add('has-album');
   albumsPage.setAttribute('aria-labelledby', 'album-heading');
   syncPlayerLayout();

@@ -1,0 +1,8 @@
+{
+  "name": "winter-album-wx",
+  "pages_build_output_dir": "./site",
+  "compatibility_date": "2026-12-22",
+  "services": [
+    { "binding": "ALBUM", "service": "christmas-shared-album" }
+  ]
+}
