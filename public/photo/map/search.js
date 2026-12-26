@@ -1,8 +1,52 @@
 function normalize(text) {
-  return text.normalize('NFKC').toLowerCase().replaceAll('臺', '台').replace(/[\s·,，-]/g, '');
+  return text.normalize('NFKD').toLowerCase().replaceAll('臺', '台')
+    .replace(/\p{M}/gu, '').replace(/\band\b/g, '').replace(/[^\p{L}\p{N}]/gu, '');
 }
 
-function localMatches(index, saved, terms) {
+function keywords(text) {
+  // Separate mixed-language queries even when the keyboard added no spaces.
+  return text.normalize('NFKC').replaceAll('的', ' ').replace(/(\p{Script=Han}+)/gu, ' $1 ')
+    .split(/[^\p{L}\p{N}]+/u).map(normalize).filter(Boolean);
+}
+
+function samePosition(a, b) {
+  return Math.abs(a.lat - b.lat) < .00001 && Math.abs(a.lng - b.lng) < .00001;
+}
+
+export async function readMap(name) {
+  const response = await fetch(new URL(name, import.meta.url));
+  if (!response.ok) throw new Error('Missing map data');
+  return response.json();
+}
+
+let catalog;
+
+export async function loadCatalog() {
+  if (catalog) return catalog;
+  const [cities, landmarks] = await Promise.all([
+    readMap('cities.json?v=3'), readMap('landmarks.json?v=3').catch(() => [])
+  ]);
+  cities.world = Object.values(cities).flat();
+  const cityNames = new Set(cities.world.map(([name]) => normalize(name)));
+  const index = new Map();
+  for (const [name, lat, lng, aliases, options] of [...cities.world, ...landmarks]) {
+    const zoom = options?.zoom ?? (aliases ? 15 : 10);
+    const detail = options?.detail || '';
+    const keys = [name, ...(aliases || []), detail].filter(Boolean).map(normalize);
+    index.set(normalize(name), {name, lat, lng, zoom, detail, keys});
+  }
+  function savedLocation(place) {
+    const name = normalize(place.name);
+    const point = index.get(name);
+    if (point && samePosition(point, place)) return {point, keys: point.keys};
+    return {keys: [name]};
+  }
+  const data = {cities, cityNames, index, savedLocation, keywords};
+  if (landmarks.length) catalog = data;
+  return data;
+}
+
+function localMatches({index, savedLocation}, saved, terms, words) {
   const matches = [];
   const marked = new Set();
   function add(point, keys) {
@@ -13,14 +57,17 @@ function localMatches(index, saved, terms) {
         if (start >= 0) rank = Math.min(rank, key === term ? 0 : start + 1);
       }
     }
+    if (rank === Infinity && words.length > 1 && words.every(word => keys.some(key => key.includes(word)))) {
+      rank = 100;
+    }
     if (rank !== Infinity) matches.push({...point, rank});
   }
-  for (const {id, name, lat, lng, photoIds} of saved) {
-    const point = index.get(name);
-    const sameLocation = point && Math.abs(point.lat - lat) < .00001 && Math.abs(point.lng - lng) < .00001;
-    if (sameLocation) marked.add(point);
-    const keys = sameLocation ? point.keys : [normalize(name)];
-    add({id, name, lat, lng, zoom: 15, detail: '已标记 · ' + photoIds.length + ' 张照片'}, keys);
+  for (const place of saved) {
+    const {id, name, lat, lng, photoIds} = place;
+    const {point, keys} = savedLocation(place);
+    if (point) marked.add(point);
+    const detail = '已标记 · ' + photoIds.length + ' 张照片';
+    add({id, name, lat, lng, zoom: 15, detail}, keys);
   }
   for (const point of index.values()) {
     if (!marked.has(point)) add(point, point.keys);
@@ -55,15 +102,10 @@ async function onlineMatches(query, signal) {
   return results;
 }
 
-export function setupSearch(cities, landmarks, getSaved, choose) {
+export function setupSearch(catalog, getSaved, choose) {
   const form = document.getElementById('search-city');
   const input = document.getElementById('query');
   const results = document.getElementById('matches');
-  const cityNames = new Set(cities.map(([name]) => normalize(name)));
-  const index = new Map();
-  for (const [name, lat, lng, aliases] of [...cities, ...landmarks]) {
-    index.set(name, {name, lat, lng, zoom: aliases ? 15 : 10, keys: [name, ...(aliases || [])].map(normalize)});
-  }
   const cache = new Map();
   let pending;
   let preferred;
@@ -81,10 +123,24 @@ export function setupSearch(cities, landmarks, getSaved, choose) {
     input.value = '';
     input.blur();
   }
+
+  function offerMapSearch(query) {
+    const link = document.createElement('a');
+    const url = new URL('https://www.google.com/maps/search/');
+    url.searchParams.set('api', '1');
+    url.searchParams.set('query', query);
+    link.href = url.href;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.className = 'external-search';
+    link.textContent = '去 Google 地图找找 ↗';
+    results.append(link);
+  }
+
   function addChoice(point) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = point.name;
+    button.textContent = point.label || point.name;
     if (point.detail) {
       const detail = document.createElement('small');
       detail.textContent = point.detail;
@@ -99,12 +155,26 @@ export function setupSearch(cities, landmarks, getSaved, choose) {
 
   function showLocal() {
     close();
-    const term = normalize(input.value);
+    const query = input.value.trim().normalize('NFKC');
+    const coords = query.match(/^([+-]?\d{1,3}(?:\.\d+)?)\s*,\s*([+-]?\d{1,3}(?:\.\d+)?)$/);
+    if (coords) {
+      const lat = Number(coords[1]);
+      const lng = Number(coords[2]);
+      results.hidden = false;
+      if (Math.abs(lat) > 85 || Math.abs(lng) > 180) {
+        results.textContent = '请检查坐标，纬度在前，经度在后。';
+        return;
+      }
+      addChoice({name: '', lat, lng, zoom: 17, label: lat + ', ' + lng});
+      preferred = results.firstElementChild;
+      return;
+    }
+    const term = normalize(query);
     if (!term) return;
     const terms = [term];
     const suffix = term.indexOf('市');
-    if (suffix > 0 && cityNames.has(term.slice(0, suffix))) terms.push(term.replace('市', ''));
-    const matches = localMatches(index, getSaved(), terms);
+    if (suffix > 0 && catalog.cityNames.has(term.slice(0, suffix))) terms.push(term.replace('市', ''));
+    const matches = localMatches(catalog, getSaved(), terms, keywords(query));
     matches.forEach(addChoice);
     if (matches.length === 1 || (matches[0]?.rank === 0 && matches[1]?.rank !== 0)) {
       preferred = results.firstElementChild;
@@ -113,14 +183,14 @@ export function setupSearch(cities, landmarks, getSaved, choose) {
     search.type = 'button';
     search.className = 'search-more';
     search.textContent = matches.length ? '联网搜索更多地点' : '联网搜索「' + input.value.trim() + '」';
-    search.onclick = searchOnline;
+    search.onclick = () => searchOnline(matches);
     results.append(search);
     if (!matches.length) preferred = search;
     results.hidden = false;
     results.scrollTop = 0;
   }
 
-  async function searchOnline() {
+  async function searchOnline(local) {
     const query = input.value.trim();
     if (!query || pending) return;
     input.blur();
@@ -134,19 +204,26 @@ export function setupSearch(cities, landmarks, getSaved, choose) {
       if (pending !== request) return;
       cache.set(query, matches);
       results.replaceChildren();
-      matches.forEach(addChoice);
-      if (!matches.length) results.textContent = '没搜到，试试加上城市名，或在地图上点选。';
+      local.forEach(addChoice);
+      for (const match of matches) {
+        if (!local.some(point => samePosition(point, match) && normalize(point.name) === normalize(match.name))) {
+          addChoice(match);
+        }
+      }
+      if (!matches.length) results.append(local.length ? '没有更多结果。' : '没搜到，试试加上城市名，或粘贴经纬度。');
       const credit = document.createElement('a');
       credit.href = 'https://www.openstreetmap.org/copyright';
       credit.target = '_blank';
       credit.rel = 'noopener noreferrer';
       credit.textContent = 'Photon · © OpenStreetMap';
       results.append(credit);
+      offerMapSearch(query);
       results.scrollTop = 0;
     } catch {
       if (pending !== request) return;
       showLocal();
       results.prepend('暂时连不上，稍后再试，或在地图上点选。');
+      offerMapSearch(query);
     } finally {
       clearTimeout(timer);
       if (pending === request) pending = null;

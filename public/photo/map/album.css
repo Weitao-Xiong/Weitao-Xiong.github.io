@@ -88,6 +88,14 @@
 #matches small {display: block; color: var(--pencil); font-size: 15px}
 #matches .search-more {color: var(--red); font-size: 17px}
 #matches a {display: flex; justify-content: end; font: 12px/1.4 sans-serif; color: var(--pencil)}
+#matches .external-search {
+  justify-content: start;
+  align-items: center;
+  min-height: 44px;
+  border-top: 1px dashed var(--rule);
+  color: var(--red);
+  font: 17px/1.4 var(--body);
+}
 #atlas {
   position: relative;
   isolation: isolate;

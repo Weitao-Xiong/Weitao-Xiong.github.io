@@ -1,5 +1,5 @@
 import './leaflet/leaflet.js';
-import {setupSearch} from './search.js';
+import {loadCatalog, readMap, setupSearch} from './search.js?v=3';
 
 const L = window.L;
 const el = id => document.getElementById(id);
@@ -34,12 +34,6 @@ function inRegion({lat, lng}, area, regions, cities) {
     }
     return inside;
   });
-}
-
-async function readMap(name) {
-  const response = await fetch(new URL(name, import.meta.url));
-  if (!response.ok) throw new Error('Missing map data');
-  return response.json();
 }
 
 // City labels use the bundled data. Only street-level views need remote tiles.
@@ -134,11 +128,11 @@ function pinIcon(name, active, draft) {
   return L.divIcon({className, html: content, iconSize: [44, 46], iconAnchor: [22, 44]});
 }
 
-export async function createAtlas({selectPlace, markPoint, showPlaceList, changeArea}) {
-  const [earth, regions, cities, landmarks] = await Promise.all([
-    readMap('earth.json'), readMap('regions.json'), readMap('cities.json?v=2'), readMap('landmarks.json').catch(() => [])
+export async function createAtlas({selectPlace, markPoint, showPlaceList, changeArea, canEdit}) {
+  const [earth, regions, catalog] = await Promise.all([
+    readMap('earth.json'), readMap('regions.json'), loadCatalog()
   ]);
-  cities.world = Object.values(cities).flat();
+  const {cities} = catalog;
   const map = L.map('atlas', {
     preferCanvas: true, zoomControl: false, attributionControl: false,
     minZoom: -.25, zoomSnap: .25, maxZoom: 19, maxBounds: [[-85, -180], [85, 180]], maxBoundsViscosity: 1,
@@ -152,11 +146,16 @@ export async function createAtlas({selectPlace, markPoint, showPlaceList, change
   let inArea = [];
   let selected;
   let pending;
-  const resetSearch = setupSearch(cities.world, landmarks, () => pending ? [] : places, result => {
+  const resetSearch = setupSearch(catalog, () => pending ? [] : places, result => {
     const {lat, lng, name, id, zoom} = result;
     map.setView([lat, lng], zoom, {animate: false});
-    if (id) selectPlace(id);
-    else pointAt({lat, lng}, name);
+    if (id) return selectPlace(id);
+    if (canEdit()) return pointAt({lat, lng}, name);
+    if (!inRegion(result, el('atlas').dataset.area, regions, cities)) displayArea('');
+    changeArea();
+    const label = document.createElement('span');
+    label.textContent = result.label || name;
+    L.popup({closeButton: false, maxWidth: 205}).setLatLng([lat, lng]).setContent(label).openOn(map);
   });
   const areaButtons = el('areas').querySelectorAll('button');
   el('place-name').addEventListener('input', event => {
