@@ -11,19 +11,19 @@
 <link rel="preload" as="image" href="../journal/tabs.webp">
 <link rel="stylesheet" href="../journal/base.css?v=2">
 <link rel="stylesheet" href="../journal/entries.css?v=1">
-<link rel="stylesheet" href="shelf.css?v=2">
+<link rel="stylesheet" href="shelf.css?v=3">
 </head>
 <body data-page="records">
 <main>
   <header class="section-head" id="shelf-heading" data-readable>
     <div>
       <h1 tabindex="-1" id="shelf-title">我们的唱片架</h1>
-      <p id="invitation">挑一张，今晚慢慢听。</p>
-      <button id="saved-jump" class="paper-link" hidden></button>
+      <div id="invitation">
+        <p id="empty">挑一张，今晚慢慢听。</p>
+        <button id="saved-jump" class="paper-link" hidden></button>
+      </div>
     </div>
-    <button class="record-case" id="case-jump" aria-label="去唱机旁坐坐">
-      <img src="case.webp" width="294" height="237" alt="酒红色的旧唱片箱">
-    </button>
+    <img class="record-case" src="case.webp" width="294" height="237" alt="">
   </header>
   <section id="album-catalog" aria-label="挑一张 Taylor Swift 专辑" data-readable></section>
   <section id="album-detail" aria-labelledby="album-heading" data-readable hidden>
@@ -52,64 +52,21 @@
   </section>
   <p id="status" role="status">正在整理唱片…</p>
   <p id="error" role="alert" hidden></p>
-  <section id="collection" aria-label="收藏的歌">
-    <div id="collection-head" class="row">
-      <button id="back-to-vinyl" class="paper-link">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2.5"/><path d="M5.5 12A6.5 6.5 0 0 1 12 5.5m6.5 6.5A6.5 6.5 0 0 1 12 18.5"/></svg>
-        去唱机旁坐坐
-      </button>
-      <button id="browse" class="paper-link" hidden>从专辑里挑</button>
-      <button class="primary" id="new-entry" disabled>收藏歌曲</button>
-    </div>
+  <div id="collection">
     <p id="context" hidden></p>
     <section id="pairing" aria-label="为照片选歌" hidden>
       <a id="return-photo"><img alt="正在配歌的照片" width="80" height="76"><span>回到照片</span></a>
       <div><h2>那天在听哪首歌？</h2><p id="paired-count" role="status"></p></div>
     </section>
     <section id="listening" hidden aria-label="唱片手记"></section>
-    <section id="shelf" aria-label="已收藏" hidden></section>
-  </section>
-  <section class="opening" id="card-vinyl" aria-labelledby="heading-vinyl" data-readable>
-    <div class="wish-illustration">
-      <div class="note-scene">
-        <button id="turntable" aria-label="播放小唱机" aria-pressed="false">
-          <img src="turntable.webp" width="700" height="500" alt="木质唱机上的黑胶，旁边是绿杯盛着的馥芮白。">
-        </button>
-        <button id="spot-meal" aria-label="看看咖啡杯下的纸条" aria-expanded="false" aria-controls="note-meal">
-          <span class="note-corner" aria-hidden="true"></span>
-          <span class="note-picture-hint">杯底好像压着什么。</span>
-        </button>
-      </div>
-      <div id="note-meal" class="secret-note" role="region" aria-label="咖啡杯下的纸条" tabindex="-1" hidden>
-        <p class="meal-reminder">每天都要好好吃饭呀。</p>
-        <p>再忙也给自己留点时间，坐下来吃顿热乎的。希望你每天吃得香，桌上有自己喜欢的菜。</p>
-        <button class="paper-link" id="tuck-note">收好纸条</button>
-      </div>
-    </div>
-    <div class="opening-copy">
-      <h2 id="heading-vinyl" tabindex="-1">唱针落下的午后</h2>
-      <p>今天哪儿也不赶。给自己做杯馥芮白，把黑胶放到<a href="https://music.apple.com/my/album/exile-feat-bon-iver/1524801260?i=1524801587" target="_blank" rel="noopener noreferrer" aria-label="去 Apple Music 听 exile">《exile》</a>那首。要是听完还想再来一遍，就让咖啡先等你一会儿。</p>
-      <div class="vinyl-links">
-        <button id="open-albums" class="paper-link">翻翻旁边的唱片箱</button>
-        <span id="empty" hidden><button id="start-exile" disabled>收藏《exile》</button></span>
-      </div>
-    </div>
-  </section>
-  <footer data-readable>
-    <div class="record-player" role="group" aria-label="贺卡里的三首小曲">
-      <label class="track-menu">
-        <select id="track" aria-label="选择小唱机曲目">
-          <option value="vinyl">窗边黑胶</option>
-          <option value="snow">雪夜八音盒</option>
-          <option value="harbor">港口慢舞</option>
-        </select>
-      </label>
-      <button id="music" aria-pressed="false"><span class="little-record" aria-hidden="true"></span><span id="music-label">播放</span></button>
-    </div>
-    <span id="sound-status" role="status"></span>
-    <span id="count"></span>
-    <button id="refresh">刷新唱片架</button>
-  </footer>
+  </div>
+  <div id="collection-head" class="row">
+    <button id="browse" class="paper-link" hidden>从专辑里挑</button>
+    <span id="count" hidden></span>
+    <button id="refresh" aria-label="刷新唱片架"><span>刷新唱片架</span></button>
+    <button class="primary" id="new-entry" disabled>收藏歌曲</button>
+  </div>
+  <section id="shelf" aria-label="已收藏" hidden></section>
   <noscript>请在浏览器中打开 JavaScript 来翻看唱片架。</noscript>
 </main>
 <template id="bookmark-icon">
@@ -150,7 +107,6 @@
 <script src="../journal/session.js?v=1"></script>
 <script src="../journal/entries.js?v=2"></script>
 <script src="albums.js?v=1"></script>
-<script src="shelf.js?v=2"></script>
-<script type="module" src="player.js?v=1"></script>
+<script src="shelf.js?v=3"></script>
 </body>
 </html>

@@ -108,18 +108,18 @@ function syncBookmarks() {
 function showPage() {
   const readingSong = !!selectedSong;
   const contextual = !!photoId || !!query.get('place');
-  const showCatalog = !readingSong && !currentAlbum && (!contextual || browsing);
+  const showCollection = !readingSong && !currentAlbum;
+  const showCatalog = showCollection && (!contextual || browsing);
   el('shelf-heading').hidden = !!currentAlbum;
   el('invitation').hidden = !showCatalog;
   catalog.hidden = !showCatalog;
   albumDetail.hidden = !currentAlbum;
   el('collection').hidden = !!currentAlbum;
-  el('collection-head').hidden = readingSong;
-  el('browse').hidden = !contextual || browsing;
-  el('back-to-vinyl').hidden = contextual && !browsing;
-  el('card-vinyl').hidden = !showCatalog;
+  shelf.hidden = !showCollection || !shelf.childElementCount;
+  el('new-entry').hidden = !showCollection;
+  el('browse').hidden = !showCollection || showCatalog;
   el('saved-jump').hidden = !showCatalog || shelf.hidden;
-  el('count').hidden = !!currentAlbum || readingSong;
+  el('count').hidden = !showCatalog || shelf.hidden;
   document.title = (currentAlbum ? currentAlbum.title + ' · ' : '') + '我们的唱片架 · 生活手帐';
 }
 
@@ -189,27 +189,15 @@ function visit(target) {
   target.scrollIntoView({block: 'start', behavior: quietMotion.matches ? 'instant' : 'smooth'});
 }
 el('saved-jump').onclick = () => visit(shelf.querySelector('.record-pick'));
-el('case-jump').onclick = el('back-to-vinyl').onclick = () => visit(el('heading-vinyl'));
-el('open-albums').onclick = () => visit(el('shelf-title'));
 el('browse').onclick = () => {
   browsing = true;
   showPage();
   visit(el('shelf-title'));
 };
 
-function toggleNote(open) {
-  el('note-meal').hidden = !open;
-  el('spot-meal').setAttribute('aria-expanded', String(open));
-  const target = open ? el('note-meal') : el('spot-meal');
-  target.focus({preventScroll: true});
-  target.scrollIntoView({block: 'nearest', behavior: quietMotion.matches ? 'instant' : 'smooth'});
-}
-el('spot-meal').onclick = () => toggleNote(el('note-meal').hidden);
-el('tuck-note').onclick = () => toggleNote(false);
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return;
   if (currentAlbum) returnToCatalog();
-  else if (!el('card-vinyl').hidden && !el('note-meal').hidden) toggleNote(false);
 });
 
 function photoList() {
@@ -389,9 +377,6 @@ function renderRecords(visible) {
   el('count').textContent = visible.length ? '共 ' + visible.length + ' 首歌' : '';
   el('saved-jump').textContent = '已收藏 ' + visible.length + ' 首 ↓';
   listening.hidden = !chosen;
-  shelf.hidden = !visible.length || !!chosen;
-  el('new-entry').hidden = !!chosen;
-  el('start-exile').disabled = !loaded;
   if (chosen) showRecord(chosen);
   else {
     selectedSong = null;
@@ -436,7 +421,6 @@ async function populatePhotos() {
 el('photo-picker').ontoggle = event => {
   if (event.target.open && !el('photo-options').children.length) populatePhotos();
 };
-el('start-exile').onclick = () => openEntry(null, exile);
 document.addEventListener('contextmenu', event => {
   if (event.target.closest('.linked-photos, .sleeve, #pairing')) event.preventDefault();
 });

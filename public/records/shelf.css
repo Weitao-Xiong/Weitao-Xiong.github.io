@@ -4,15 +4,13 @@
   font-display: swap;
 }
 :root {--latin: NotebookLatin, NotebookInk, cursive}
-:is(h1, h2, #note-meal)[tabindex="-1"]:focus {outline: 0}
+:is(h1, h2)[tabindex="-1"]:focus {outline: 0}
 #shelf-heading {padding-top: 6px}
 #shelf-title {scroll-margin-top: 100px}
-#invitation {margin-top: 5px; font-size: 20px; color: var(--pencil)}
-#case-jump {padding: 0; width: clamp(85px, 13vw, 128px); background: none; box-shadow: none}
-.record-case img {width: 100%; height: auto}
+#empty {margin-top: 5px; font-size: 20px; color: var(--pencil)}
+.record-case {width: clamp(85px, 13vw, 128px); height: auto}
 #shelf-heading:has(#invitation[hidden]) .record-case {display: none}
 #saved-jump {min-height: 44px; color: var(--red); font-size: 17px}
-#shelf-heading:has(#saved-jump:not([hidden])) #invitation {display: none}
 #album-catalog {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -58,8 +56,8 @@
   text-decoration-color: var(--rule);
   text-underline-offset: 5px;
 }
-#collection-head {padding: 14px 0 0}
-#album-catalog:not([hidden]) ~ #collection #collection-head {border-top: 1px solid var(--rule)}
+#collection-head {justify-content: flex-end; padding-top: 14px; border-top: 1px solid var(--rule)}
+#refresh {margin-left: 0; padding-inline: 0; color: var(--pencil); min-width: 44px}
 #new-entry {margin-left: auto; font-size: 17px}
 .album-nav {display: flex; justify-content: space-between; gap: 16px; font-size: 17px}
 .album-nav button {text-decoration: none; gap: 9px}
@@ -133,91 +131,17 @@
 .bookmark svg {width: 19px; height: 19px}
 .bookmark.saved svg {fill: var(--red); color: var(--red)}
 .bookmark[aria-busy=true] svg {visibility: hidden}
-.track-guide, #shelf, #card-vinyl {scroll-margin-top: 16px}
-
-/* The postcard's coffee cup still has a paper corner peeking out. */
-.opening {grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); text-align: left; gap: 35px; padding: 36px 0 16px}
-.opening-copy h2 {font-size: clamp(27px, 3.2vw, 38px); scroll-margin-top: 160px}
-.opening-copy p {font-size: 21px; color: #344939; line-height: 1.76}
-.opening-copy p a, #album-message a {
+.track-guide, #shelf {scroll-margin-top: 16px}
+#album-message a {
   display: inline;
   padding: 0;
-  color: var(--ink);
-  text-decoration: underline var(--rule);
+  color: var(--red);
+  text-decoration: underline;
   text-underline-offset: 4px;
 }
-#album-message a {color: var(--red); text-decoration-color: currentColor}
-.vinyl-links {display: flex; gap: 0 16px; flex-wrap: wrap; align-items: center}
-#open-albums {color: var(--red); text-decoration-color: currentColor}
-#start-exile {font-size: 16px; padding-inline: 0}
-.note-scene {position: relative; width: 100%}
-#turntable {display: block; width: 100%; padding: 0}
-#turntable img {display: block; width: 100%; height: auto; pointer-events: none}
-#spot-meal {position: absolute; right: 3%; bottom: 0; width: 34%; height: 44%; padding: 0}
-.note-picture-hint {
-  position: absolute;
-  right: 5%;
-  bottom: 0;
-  font-size: 15px;
-  color: var(--pencil);
-  white-space: nowrap;
-  transform: rotate(-3deg);
-}
-.note-corner {
-  position: absolute;
-  bottom: 36%;
-  right: 38%;
-  width: 18px;
-  height: 13px;
-  background: #edd4a1;
-  box-shadow: 1px 2px 3px #58432e30;
-  transform: rotate(-9deg);
-  transition: transform 175ms var(--ease-out);
-}
-.note-corner::after {content: ""; position: absolute; inset: 3px 4px; border-bottom: 1px solid #9c7d4a}
-#spot-meal:is(:hover, :focus-visible, [aria-expanded=true]) .note-corner {transform: translateY(-4px) rotate(-9deg)}
-.secret-note {
-  position: relative;
-  background: #f2e3bf;
-  padding: 19px 21px 3px;
-  margin: 13px 0 5px;
-  transform: rotate(-1deg);
-  box-shadow: 1px 4px 10px #604c2f26;
-  font-size: 19px;
-  line-height: 1.7;
-}
-.secret-note::before {content: ""; position: absolute; left: 8px; top: -7px; width: 40px; height: 14px; background: var(--tape); transform: rotate(-8deg)}
-.meal-reminder {color: var(--red); font-size: 22px; margin-bottom: 7px}
-#tuck-note {display: block; margin-left: auto; color: var(--pencil); font-size: 16px}
 
-.record-player, .track-menu {display: inline-flex; align-items: center; color: var(--ink); font-size: 16px}
-.track-menu {position: relative}
-.track-menu::after {
-  content: ""; position: absolute; right: 6px; width: 6px; height: 6px;
-  border-right: 1.5px solid; border-bottom: 1.5px solid; transform: rotate(45deg) translateY(-2px);
-  pointer-events: none;
-}
-#track {height: 44px; appearance: none; background: transparent; cursor: pointer; border: 0; padding: 0 23px 0 0}
-#music {padding-inline: 10px 0; gap: 6px}
-#music::before {content: ""; width: 1px; height: 18px; background: var(--rule); margin-right: 3px}
-.little-record {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--print) 0 1px, var(--red) 1.2px 3.4px, #333c35 3.8px 5px, #817d68 5.5px 6px, #354137 6.4px);
-}
-#music[aria-pressed=true] .little-record {
-  width: 10px; height: 13px; margin-inline: 4px; border-radius: 0;
-  background: linear-gradient(90deg, currentColor 0 33%, transparent 33% 67%, currentColor 67%);
-}
-#sound-status:empty, #count:empty {display: none}
-footer:has(#music[aria-pressed=true]) {
-  position: sticky; bottom: 0; z-index: 2; background: var(--paper);
-  padding-bottom: env(safe-area-inset-bottom);
-}
-html:has(#music[aria-pressed=true]) {scroll-padding-bottom: calc(85px + env(safe-area-inset-bottom))}
 @media (prefers-reduced-motion: no-preference) {
-  #album-catalog:not([hidden]), .album-listening, .secret-note {animation: page-in 180ms var(--ease-out)}
+  #album-catalog:not([hidden]), .album-listening {animation: page-in 180ms var(--ease-out)}
   .open-record .vinyl {animation: pull-vinyl 290ms cubic-bezier(.16,1,.3,1)}
   @media (hover: hover) and (pointer: fine) {
     .album-pick:hover .album-sleeve {transform: translateY(-4px) rotate(0)}
@@ -226,7 +150,7 @@ html:has(#music[aria-pressed=true]) {scroll-padding-bottom: calc(85px + env(safe
     #listen-album:hover {transform: translateY(-1px)}
   }
 }
-#shelf {margin: 18px 0}
+#shelf {margin-top: 8px}
 .record-row {display: flex; align-items: center; gap: 12px; border-bottom: 1px dashed var(--rule)}
 .record-row:last-child {border: 0}
 .record-pick {
@@ -286,7 +210,7 @@ html:has(#music[aria-pressed=true]) {scroll-padding-bottom: calc(85px + env(safe
 #photo-options span {display: block; color: var(--pencil); font-size: 14px; text-align: center}
 #photo-options label:has(:checked) {outline: 2px solid var(--red)}
 #photo-options input[type=checkbox] {position: absolute; top: 9px; right: 9px; width: 21px; height: 21px}
-#pairing {display: flex; gap: 18px; align-items: center; padding: 20px 0 12px; border-bottom: 1px solid var(--rule)}
+#pairing {display: flex; gap: 18px; align-items: center; padding: 20px 0 12px}
 #return-photo {flex-direction: column; flex: none; gap: 0; font-size: 15px}
 #return-photo img {width: 82px; height: 70px; transform: rotate(-3deg); border: 4px solid var(--print); box-shadow: 1px 3px 6px var(--shadow); margin-bottom: 6px}
 #pairing h2 {font-size: 23px}
@@ -299,7 +223,7 @@ html:has(#music[aria-pressed=true]) {scroll-padding-bottom: calc(85px + env(safe
 }
 @media (max-width:660px) {
   #shelf-heading {padding: 9px 0 0}
-  #invitation {font-size: 18px; margin-top: 4px}
+  #empty {font-size: 18px; margin-top: 4px}
   #saved-jump {min-height: 40px; padding-block: 3px}
   #album-catalog {grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 20px 3px 23px; gap: 18px 25px}
   .album-title {margin-top: 10px; font-size: 30px}
@@ -313,18 +237,10 @@ html:has(#music[aria-pressed=true]) {scroll-padding-bottom: calc(85px + env(safe
   .open-record .vinyl {width: 64%; right: 5%}
   #album-heading {font-size: 44px}
   #album-message {font-size: 20px; line-height: 1.7; margin: 11px 0 16px}
-  .opening {gap: 18px; padding: 23px 0 0}
-  .wish-illustration {width: 100%; max-width: 370px}
-  .opening-copy h2 {font-size: 26px; scroll-margin-top: 340px}
-  .opening-copy p {font-size: 19px; line-height: 1.75; margin: 8px 0}
-  .note-picture-hint {font-size: 13px}
-  .secret-note {padding: 17px 18px 3px}
-  .vinyl-links {gap: 2px 12px}
   .album-nav {font-size: 16px}
   #track-list li::before {flex-basis: 30px}
   #track-list a {font-size: 17px}
-  #refresh {padding-inline: 0}
-  #count:not(:empty) {order: 3; width: 100%; font-size: 15px}
+  :is(#browse, #count):not([hidden]) ~ #refresh span {display: none}
   .record-pick {padding: 16px 0; gap: 14px}
   .record-art {width: 31%}
   .record-row {gap: 5px}
@@ -342,17 +258,14 @@ html:has(#music[aria-pressed=true]) {scroll-padding-bottom: calc(85px + env(safe
   #pairing h2 {font-size: 21px}
 }
 @media (max-width:370px) {
-  #case-jump {width: 68px}
-  #invitation {font-size: 16px}
+  .record-case {width: 68px}
+  #empty {font-size: 16px}
   #album-catalog {gap: 16px 19px; padding-top: 16px}
   .album-title {font-size: 27px}
   .album-edition {font-size: 14px}
-  #collection-head, #start-exile {font-size: 15px}
+  #collection-head {font-size: 15px}
   #new-entry {padding-inline: 9px}
-  .opening-copy p {font-size: 18px}
   #refresh {font-size: 15px}
-  #refresh::before {display: none}
-  #music {padding-left: 4px}
   .record-pick {gap: 9px}
   .song-title {font-size: 19px}
   .record-date {font-size: 14px}
