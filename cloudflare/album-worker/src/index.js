@@ -21,20 +21,41 @@ class HttpError extends Error {
   }
 }
 
-async function authorize(request, env) {
-  const expected = env.ALBUM_TOKEN_SHA256;
-  if (!/^[a-f0-9]{64}$/i.test(expected)) {
-    throw new HttpError(503, "共享相册尚未配置好。");
-  }
+const encoder = new TextEncoder();
+const SESSION_LIFETIME = 8 * 60 * 60 * 1000;
 
-  const header = request.headers.get("Authorization") || "";
-  const token = /^Bearer ([A-Za-z0-9_-]{43}|[a-f0-9]{64})$/i.exec(header)?.[1];
-  if (token) {
-    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
-    const bytes = Uint8Array.from(expected.match(/../g), hex => parseInt(hex, 16));
-    if (crypto.subtle.timingSafeEqual(digest, bytes)) return;
+function sessionKey(env) {
+  if (!/^\d{6}$/.test(env.ALBUM_EDIT_PASSWORD) || !(env.ALBUM_SESSION_KEY?.length >= 32)) {
+    throw new HttpError(503, "相册编辑暂时不可用。");
   }
-  throw new HttpError(401, "请用你们的专属链接打开相册。");
+  // A separate random secret signs sessions. Rotating either secret invalidates them.
+  const key = encoder.encode(env.ALBUM_SESSION_KEY + ":" + env.ALBUM_EDIT_PASSWORD);
+  return crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+}
+
+async function startSession(request, env) {
+  const { success } = await env.EDITOR_LOGINS.limit({ key: "album-edit" });
+  if (!success) throw new HttpError(429, "尝试次数太多，请等一分钟再试。");
+  const key = await sessionKey(env);
+  const { password } = await readBody(request);
+  if (typeof password !== "string" || !/^\d{6}$/.test(password) ||
+      !crypto.subtle.timingSafeEqual(encoder.encode(password), encoder.encode(env.ALBUM_EDIT_PASSWORD))) {
+    throw new HttpError(401, "密码不对，请再试一次。");
+  }
+  const expires = String(Date.now() + SESSION_LIFETIME);
+  const mac = await crypto.subtle.sign("HMAC", key, encoder.encode(expires));
+  const signature = Array.from(new Uint8Array(mac), byte => byte.toString(16).padStart(2, "0")).join("");
+  return Response.json({ token: expires + "." + signature });
+}
+
+async function requireEditor(request, env) {
+  const header = request.headers.get("Authorization") || "";
+  const session = /^Bearer (\d{13})\.([a-f0-9]{64})$/.exec(header);
+  if (session && Number(session[1]) > Date.now()) {
+    const signature = Uint8Array.from(session[2].match(/../g), hex => parseInt(hex, 16));
+    if (await crypto.subtle.verify("HMAC", await sessionKey(env), signature, encoder.encode(session[1]))) return;
+  }
+  throw new HttpError(401, "请先输入编辑密码。");
 }
 
 async function readBody(request, form = false) {
@@ -243,6 +264,11 @@ async function savePlace(request, db, placeId) {
 async function route(request, env) {
   const path = new URL(request.url).pathname;
   const method = request.method;
+  if (path === "/api/session" && method === "POST") return startSession(request, env);
+  const preview = /^\/api\/photos\/[^/]+\/preview$/.test(path);
+  const publicRead = method === "GET" && (path === "/api/photos" || path === "/api/places" || preview);
+  if (!publicRead) await requireEditor(request, env);
+  if (path === "/api/session" && method === "GET") return Response.json({ ok: true });
   if (path === "/api/places") {
     if (method === "GET") {
       const { results } = await env.DB.prepare(PLACES + " ORDER BY created_at DESC, id DESC").all();
@@ -270,7 +296,7 @@ async function route(request, env) {
   if (path === "/api/photos/order" && method === "PATCH") {
     return reorderPhotos(request, env.DB);
   }
-  const match = /^\/api\/photos\/([^/]+)(\/image)?$/.exec(path);
+  const match = /^\/api\/photos\/([^/]+)(\/image|\/preview)?$/.exec(path);
   if (!match || !UUID.test(match[1])) throw new HttpError(404, "找不到这个地址。");
   const id = match[1];
 
@@ -282,6 +308,15 @@ async function route(request, env) {
       type: "stream", cacheTtl: 30,
     });
     if (!value) throw new HttpError(503, "照片正在同步，请稍后再试。");
+    if (preview) {
+      // Always transcode, even for small inputs. Never fall back to the original.
+      const format = metadata.contentType === "image/webp" ? "image/jpeg" : "image/webp";
+      const result = await env.IMAGES.input(value)
+        .transform({ width: 960, height: 960, fit: "scale-down" })
+        .output({ format, quality: 72, anim: false, background: "#fffaf0" });
+      if (result.contentType() !== format) throw new HttpError(502, "预览图暂时打不开。");
+      return new Response(result.image(), { headers: { "Content-Type": format } });
+    }
     return new Response(value, {
       headers: { "Content-Type": metadata.contentType },
     });
@@ -331,7 +366,6 @@ export default {
       return new Response(null, { status: 204, headers });
     }
     try {
-      await authorize(request, env);
       const response = await route(request, env);
       headers.forEach((value, key) => response.headers.set(key, value));
       return response;

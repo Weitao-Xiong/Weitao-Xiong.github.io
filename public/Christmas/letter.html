@@ -12,9 +12,6 @@
   const view = new URLSearchParams(location.search).get('view');
   if (view === 'albums' || view === 'letter') card.searchParams.set('view', view);
   else if (location.pathname.endsWith('/letter.html')) card.searchParams.set('view', 'letter');
-  // Keep only the album invitation, dropping the retired preview key.
-  const invitation = new URLSearchParams(location.hash.slice(1)).get('album');
-  if (/^[A-Za-z0-9_-]{43}$/.test(invitation)) card.hash = 'album=' + invitation;
   location.replace(card.href);
 </script>
 </head>
