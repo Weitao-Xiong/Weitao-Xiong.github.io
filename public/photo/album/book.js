@@ -174,6 +174,9 @@ let plansOnly = false;
 let drawing = false;
 let detailMusic = null;
 const entryQuery = new URLSearchParams(location.search);
+const monthList = el('month-list');
+let selectedMonth = entryQuery.get('month');
+let monthsExpanded = false;
 let atlas;
 let activePlace = null;
 let draft = null;
@@ -226,7 +229,7 @@ function lockAlbum() {
 }
 
 document.addEventListener('contextmenu', event => {
-  if (!canEdit() && event.target.closest('.snapshot, #image-view')) event.preventDefault();
+  if (!canEdit() && event.target.closest('.snapshot, .month, #image-view')) event.preventDefault();
 });
 
 async function afterLogin() {
@@ -336,6 +339,8 @@ function refresh(next = view, pin = null, restore = null) {
     if (restore) picked = new Set(restore.ids);
     if (searching && !restore) findPlaces();
     if (el('first').hidden) {
+      const linkedPhoto = photos.find(photo => photo.id === entryQuery.get('photo'));
+      if (linkedPhoto && view === 'all') selectedMonth = monthOf(linkedPhoto);
       document.querySelector('main').append(el('feedback'));
       el('first-note').hidden = el('first').hidden = false;
     }
@@ -514,6 +519,7 @@ async function loadImage(id, retry = 0) {
     img.src = print.url;
     await img.decode();
     if (!print.node.isConnected) return;
+    if (print.month && !print.month.url) print.month.image.src = print.url;
     img.alt = print.note.textContent || '相册里的照片';
     if (current === id && viewer.open) showFullImage(print);
   } catch (reason) {
@@ -550,9 +556,10 @@ function fetchNearby() {
     if (activePrints >= galleryLimit) break;
     queuedPrints.delete(node);
     nearby.unobserve(node);
-    if (node.hidden || !node.isConnected) continue;
+    if (!node.isConnected || node.closest('[hidden]')) continue;
     activePrints++;
-    loadImage(node.dataset.id).finally(() => {
+    const request = node.classList.contains('month') ? loadMonthCover(node) : loadImage(node.dataset.id);
+    request.finally(() => {
       activePrints--;
       fetchNearby();
     });
@@ -603,6 +610,121 @@ function makePrint(id) {
   return {node, button, img, note, date, resize};
 }
 
+function monthOf(photo) {
+  return photo.date?.slice(0, 7) || 'undated';
+}
+
+function selectMonth(key) {
+  selectedMonth = key;
+  monthsExpanded = false;
+  if (pageName !== 'photo' || location.protocol === 'file:') return;
+  const url = new URL(location.href);
+  url.searchParams.delete('photo');
+  url.searchParams.set('month', key);
+  history.replaceState(history.state, '', url);
+  journalFrame?.dispatchEvent(new Event('journal-location'));
+}
+
+function turnToMonth(key) {
+  const expanded = monthsExpanded;
+  selectMonth(key);
+  render();
+  if (expanded) monthList.scrollIntoView({block: 'nearest'});
+}
+
+el('all-months').onclick = () => turnToMonth('all');
+el('more-months').onclick = () => {
+  monthsExpanded = !monthsExpanded;
+  render();
+};
+
+function makeMonth(id) {
+  const button = document.createElement('button');
+  button.className = 'month';
+  button.dataset.id = id;
+  button.setAttribute('aria-controls', 'gallery');
+  const image = new Image();
+  image.alt = '';
+  image.decoding = 'async';
+  image.draggable = false;
+  const label = document.createElement('span');
+  const count = document.createElement('small');
+  button.append(image, label, count);
+  button.onclick = () => turnToMonth(button.dataset.month);
+  return {button, image, label, count};
+}
+
+async function loadMonthCover(button) {
+  const print = photosById.get(button.dataset.id);
+  const month = print.month;
+  // Visitors reuse the gallery preview. An editor needs only a preview for a closed month.
+  if (!albumStore.shared || !canEdit() || !print.node.hidden || print.file) {
+    return loadImage(button.dataset.id);
+  }
+  if (month.loading) return;
+  month.loading = true;
+  try {
+    const file = await albumStore.request('photos/' + button.dataset.id + '/preview');
+    if (print.month !== month || print.url) return;
+    month.url = URL.createObjectURL(file);
+    month.image.src = month.url;
+  } catch {
+    // The month stays usable by date and count even when its cover is offline.
+  } finally {
+    month.loading = false;
+  }
+}
+
+function removeMonth(print) {
+  const month = print.month;
+  if (!month) return;
+  nearby.unobserve(month.button);
+  queuedPrints.delete(month.button);
+  month.button.remove();
+  if (month.url) URL.revokeObjectURL(month.url);
+  print.month = null;
+}
+
+function renderMonths(groups) {
+  const keys = [...groups.keys()].filter(key => key !== 'undated').sort().reverse();
+  if (groups.has('undated')) keys.push('undated');
+  if (keys.length && selectedMonth && selectedMonth !== 'all' && !groups.has(selectedMonth)) {
+    selectMonth(keys[0]);
+  }
+  if (keys.length > 1 && !selectedMonth) selectedMonth = keys[0];
+  const show = keys.length > 1 && !picked;
+  monthList.hidden = el('all-months').hidden = !show;
+  el('more-months').hidden = !show || keys.length <= 3;
+  if (!show) return;
+
+  el('all-months').textContent = '全部 ' + photos.length + ' 张';
+  el('all-months').setAttribute('aria-pressed', String(selectedMonth === 'all'));
+  el('more-months').setAttribute('aria-expanded', String(monthsExpanded));
+  el('more-months').textContent = monthsExpanded ? '收起月份' : '更多月份';
+  const covers = new Set(keys.map(key => groups.get(key)[0].id));
+  for (const button of [...monthList.children]) {
+    if (!covers.has(button.dataset.id)) removeMonth(photosById.get(button.dataset.id));
+  }
+  // Always leave the selected month in the short index, including older years.
+  const shortList = keys.slice(0, 3);
+  if (groups.has(selectedMonth) && !shortList.includes(selectedMonth)) shortList[2] = selectedMonth;
+  keys.forEach((key, index) => {
+    const rows = groups.get(key);
+    const print = photosById.get(rows[0].id);
+    const month = print.month ??= makeMonth(rows[0].id);
+    const {button, image, label, count} = month;
+    button.dataset.month = key;
+    button.setAttribute('aria-pressed', String(key === selectedMonth));
+    button.hidden = !monthsExpanded && !shortList.includes(key);
+    const [year, number] = key.split('-');
+    label.textContent = key === 'undated' ? '未填日期' : year + '年' + Number(number) + '月';
+    count.textContent = rows.length + ' 张';
+    if (monthList.children[index] !== button) monthList.insertBefore(button, monthList.children[index] || null);
+    if (!image.hasAttribute('src') && print.url) image.src = print.url;
+    if (!button.hidden && !image.hasAttribute('src')) nearby.observe(button);
+  });
+}
+
 function resetSearch() {
   cancelAnimationFrame(searchFrame);
   searching = false;
@@ -641,9 +763,9 @@ function filterPhotos() {
   if (query) {
     const placeWords = searchPlaces.keywords?.(query) || [];
     visiblePhotos = photos.filter(photo => {
-      const date = photo.date || photo.createdAt?.slice(0, 10) || '';
+      const date = photo.date || '未填日期';
       const names = searchPlaces?.names.get(photo.id) || [];
-      const text = [photo.caption, date, formattedDate(date).replaceAll(' ', ''), ...names].join(' ').normalize('NFKC').toLowerCase();
+      const text = [photo.caption, date, formattedDate(photo.date).replaceAll(' ', ''), ...names].join(' ').normalize('NFKC').toLowerCase();
       if (words.every(word => text.includes(word))) return true;
       return placeWords.length > 0 && placeWords.every(word => names.some(name => name.includes(word)));
     });
@@ -673,6 +795,7 @@ el('photo-filter').oninput = () => {
 el('close-search').onclick = closeSearch;
 
 function removePrint(print) {
+  removeMonth(print);
   queuedPrints.delete(print.node);
   nearby.unobserve(print.node);
   print.node.remove();
@@ -690,7 +813,17 @@ function render() {
   const loose = view === 'loose';
   const linked = new Set(places.flatMap(place => place.photoIds));
   const here = new Set(activePlace?.photoIds);
-  visiblePhotos = photos;
+  if (photos.length < 2 || view !== 'all') arranging = false;
+  const groups = new Map();
+  for (const photo of photos) {
+    if (!photosById.has(photo.id)) photosById.set(photo.id, makePrint(photo.id));
+    if (view !== 'all' || searching || arranging) continue;
+    const key = monthOf(photo);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(photo);
+  }
+  renderMonths(groups);
+  visiblePhotos = groups.get(selectedMonth) || photos;
   if (searching && !photos.length) resetSearch();
   if (searching) filterPhotos();
   else message('matches-note', '');
@@ -703,10 +836,9 @@ function render() {
     }
     if (!visiblePhotos.length) picked = null;
   }
-  if (photos.length < 2 || view !== 'all') arranging = false;
   el('views').hidden = !!picked || arranging || !!draft;
   el('loose-tab').setAttribute('aria-pressed', String(loose));
-  el('loose-tab').textContent = loose ? '全部照片' : '未标地点';
+  el('loose-tab').textContent = loose ? '回到相册' : '未标地点';
   el('loose-tab').hidden = onMap || !!picked || arranging || searching;
   const looseTarget = photos.length || loose ? document.querySelector('.album-filters') : el('summary');
   if (el('loose-tab').parentElement !== looseTarget) {
@@ -747,14 +879,13 @@ function render() {
   if (visiblePhotos.length > 1) tip = matchMedia('(pointer: coarse)').matches ?
     '点开一张，左右滑动翻看。' : '点开一张，用左右方向键翻看。';
   if (loose) tip = canEdit() && visiblePhotos.length ? '点开照片，可以补上地点。' : '';
-  if (searching) tip = '';
-  if (arranging) tip = selected ? '再点一张，交换位置。点原图取消。' : '依次点两张照片，交换它们的位置。';
+  if (searching || !monthList.hidden) tip = '';
+  if (arranging) tip = selected ? '再点一张，交换位置。点原图取消。' : '排版全部照片，依次点两张交换位置。';
   message('tip', tip);
   let halfRow = false;
   let position = 0;
   photos.forEach((photo, index) => {
     const {id, date, caption, wide} = photo;
-    if (!photosById.has(id)) photosById.set(id, makePrint(id));
     const print = photosById.get(id);
     const hidden = !visibleIds.has(id);
     if (hidden !== print.node.hidden) print.node.hidden = hidden;
@@ -1360,13 +1491,20 @@ el('stage-failed').onclick = () => run(async () => {
 
 function showSaved(items) {
   dismissTransfer();
-  const first = photosById.get(items[0].saved.id);
+  const saved = items[0].saved;
+  const first = photosById.get(saved.id);
   el('transfer').hidden = false;
-  el('transfer-text').textContent = '已存入 ' + items.length + ' 张照片';
-  if (first && !first.node.hidden && !viewer.open) {
+  const undated = !monthList.hidden && items.every(item => !item.saved.date);
+  el('transfer-text').textContent = '已存入 ' + items.length + (undated ? ' 张 · 未填日期' : ' 张照片');
+  if (first && (!first.node.hidden || view === 'all') && !viewer.open) {
     el('see-upload').hidden = false;
     el('see-upload').onclick = () => {
       dismissTransfer();
+      if (first.node.hidden && view === 'all') {
+        resetSearch();
+        selectMonth(monthOf(saved));
+        render();
+      }
       first.node.scrollIntoView({block: 'center'});
       first.button.focus({preventScroll: true});
     };
@@ -1731,6 +1869,10 @@ el('editor').onsubmit = event => {
     if (photo.date !== el('date').value) changes.date = el('date').value;
     if (Object.keys(changes).length) {
       Object.assign(photo, await albumStore.update(current, changes));
+      if (changes.date !== undefined && view === 'all' && !searching && selectedMonth !== 'all') {
+        // Keep a previously ungrouped batch together while its first dates are filled in.
+        selectMonth(monthList.hidden ? 'all' : monthOf(photo));
+      }
     }
     render();
     viewer.close();
