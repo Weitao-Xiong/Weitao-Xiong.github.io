@@ -18,7 +18,7 @@ let pairingVersion = 0;
 const catalog = el('album-catalog');
 const albumDetail = el('album-detail');
 const trackList = el('track-list');
-const catalogByUrl = new Map();
+const catalogByTrack = new Map();
 let currentAlbum;
 let browsing = false;
 
@@ -28,7 +28,7 @@ function trackLink(album, track) {
 
 for (const album of albums) {
   for (const track of album.tracks) {
-    catalogByUrl.set(trackLink(album, track), {album, track});
+    catalogByTrack.set(track.id, {album, track});
   }
   const pick = button('', () => chooseAlbum(album), 'album-pick');
   pick.dataset.album = album.key;
@@ -47,16 +47,22 @@ for (const album of albums) {
 }
 
 function catalogEntry(entry) {
-  return catalogByUrl.get(isExile(entry) ? exile.url : entry.url);
+  const item = appleItem(entry.url);
+  if (item) return catalogByTrack.get(item.trackId);
+  const artist = (entry.artist || '').trim();
+  const title = entry.title.trim().toLowerCase();
+  if (title === 'exile' && /\btaylor swift\b/i.test(artist)) return catalogByTrack.get('1524801587');
+  if (!/^taylor swift$/i.test(artist) || entry.url) return;
+  return Array.from(catalogByTrack.values()).find(({track}) =>
+    track.title.toLowerCase() === title);
 }
 
 function showTracks(album) {
   const tracks = album.tracks.map(track => {
     const row = node('li');
     const url = trackLink(album, track);
-    const link = external(track.title, url, false);
-    link.lang = 'en';
-    link.setAttribute('aria-label', '在 Apple Music 听 ' + track.title);
+    const listen = listenButton(track.title, album, track, 'track-name');
+    listen.lang = 'en';
     const bookmark = button('', () => {
       if (bookmark.dataset.song) {
         if (!photoId || !canEdit()) return openSong(bookmark.dataset.song);
@@ -69,7 +75,7 @@ function showTracks(album) {
     }, 'bookmark');
     bookmark.append(el('bookmark-icon').content.cloneNode(true));
     row.dataset.track = track.id;
-    row.append(link, bookmark);
+    row.append(listen, bookmark);
     return row;
   });
   trackList.replaceChildren(...tracks);
@@ -90,7 +96,7 @@ function syncBookmarks() {
   for (const row of trackList.children) {
     const bookmark = row.querySelector('.bookmark');
     const item = saved.get(row.dataset.track);
-    const title = row.querySelector('a').textContent;
+    const title = row.querySelector('.track-name').textContent;
     const selected = pairing ? !!item?.photoIds.includes(photoId) : !!item;
     let action = item ? '查看手记' : '收藏';
     if (pairing) action = selected ? '取消配歌' : '给照片配歌';
@@ -101,8 +107,8 @@ function syncBookmarks() {
     bookmark.setAttribute('aria-label', bookmark.title);
   }
   el('track-guide').textContent = pairing
-    ? '点歌名去听，点书签给照片配歌。'
-    : '点歌名去听，点书签收藏。';
+    ? '点歌名试听，点书签给照片配歌。'
+    : '点歌名试听，点书签收藏。';
 }
 
 function showPage() {
@@ -114,6 +120,7 @@ function showPage() {
   el('invitation').hidden = !showCatalog;
   catalog.hidden = !showCatalog;
   albumDetail.hidden = !currentAlbum;
+  el('album-tracks').hidden = !currentAlbum;
   el('collection').hidden = !!currentAlbum;
   shelf.hidden = !showCollection || !shelf.childElementCount;
   el('new-entry').hidden = !showCollection;
@@ -121,6 +128,7 @@ function showPage() {
   el('saved-jump').hidden = !showCatalog || shelf.hidden;
   el('count').hidden = !showCatalog || shelf.hidden;
   document.title = (currentAlbum ? currentAlbum.title + ' · ' : '') + '我们的唱片架 · 生活手帐';
+  syncPlayer(currentAlbum?.key || selectedSong || '');
 }
 
 function displayAlbum(album) {
@@ -132,12 +140,11 @@ function displayAlbum(album) {
     note.textContent = album.note;
     if (album.key === 'folklore') {
       const [before, after] = album.note.split('《exile》');
-      const link = external('《exile》', exile.url, false);
-      link.setAttribute('aria-label', '去 Apple Music 听 exile');
-      note.replaceChildren(before, link, after);
+      const {track} = catalogByTrack.get('1524801587');
+      note.replaceChildren(before, listenButton('《exile》', album, track), after);
     }
     el('detail-cover').src = album.key + '.webp';
-    el('listen-album').href = 'https://music.apple.com/my/album/' + album.slug + '/' + album.id;
+    el('listen-album').onclick = event => listenToAlbum(album, null, event.currentTarget);
     albumDetail.dataset.album = album.key;
     showTracks(album);
   }
@@ -197,6 +204,7 @@ el('browse').onclick = () => {
 
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return;
+  if (collapsePlayer()) return;
   if (currentAlbum) returnToCatalog();
 });
 
@@ -221,18 +229,6 @@ function picture(id, caption = '') {
     if (ALBUM_GATEWAY) image.src = ALBUM_API_BASE + '/api/photos/' + id + '/preview';
   };
   return image;
-}
-
-function external(text, href, arrow = true) {
-  const link = node('a', arrow ? text + ' ↗' : text);
-  link.target = '_blank';
-  link.rel = 'noopener noreferrer';
-  link.href = href;
-  return link;
-}
-
-function isExile(item) {
-  return item.title.toLowerCase() === 'exile' && /taylor swift/i.test(item.artist);
 }
 
 function recordArt(entry) {
@@ -284,26 +280,17 @@ function showRecord(entry) {
   if (entry.location) detail.append(placeLink(entry));
   album.append(detail);
   if (entry.note) album.append(node('p', entry.note, 'story'));
-  const links = node('div', '', 'listen-on');
-  const terms = encodeURIComponent([entry.title, entry.artist].filter(Boolean).join(' '));
-  if (entry.url) links.append(external('去听这首歌', entry.url));
-  else if (isExile(entry)) links.append(external('Apple Music', exile.url));
-  else links.append(external('Apple Music', 'https://music.apple.com/my/search?term=' + terms));
-  if (!entry.url.includes('spotify.com/')) links.append(external('Spotify', 'https://open.spotify.com/search/' + terms));
-  if (!entry.url.includes('music.163.com/')) links.append(external('网易云音乐', 'https://music.163.com/#/search/m/?s=' + terms));
-  album.append(links);
+  album.append(recordListening(entry, catalogEntry(entry)));
   layout.append(recordArt(entry), album);
   listening.replaceChildren(header, layout);
-  if (entry.photoIds.length) {
-    const prints = node('div', '', 'linked-photos');
-    for (const id of entry.photoIds) {
-      const link = node('a');
-      link.href = '../photo/?photo=' + id;
-      link.append(picture(id));
-      prints.append(link);
-    }
-    listening.append(prints);
-  }
+  const prints = el('linked-photos');
+  prints.hidden = !entry.photoIds.length;
+  prints.replaceChildren(...entry.photoIds.map(id => {
+    const link = node('a');
+    link.href = '../photo/?photo=' + id;
+    link.append(picture(id));
+    return link;
+  }));
 }
 
 function openSong(id) {
@@ -379,6 +366,7 @@ function renderRecords(visible) {
   listening.hidden = !chosen;
   if (chosen) showRecord(chosen);
   else {
+    el('linked-photos').hidden = true;
     selectedSong = null;
     shelf.replaceChildren(...visible.map(recordRow));
     if (photoId && canEdit()) showPairing();

@@ -3,6 +3,13 @@
   src: url("NotebookLatin.woff?v=1") format("woff");
   font-display: swap;
 }
+/* Additional player labels in the journal's handwriting. See ../journal/FONT-LICENSE.txt. */
+@font-face {
+  font-family: LetterHand;
+  src: url("RecordHand.woff?v=1") format("woff");
+  unicode-range: U+4E0E, U+5355, U+53F7, U+6E7E, U+767B, U+8BA2, U+8D26, U+9605, U+9646;
+  font-display: swap;
+}
 :root {--latin: NotebookLatin, NotebookInk, cursive}
 :is(h1, h2)[tabindex="-1"]:focus {outline: 0}
 #shelf-heading {padding-top: 6px}
@@ -93,7 +100,7 @@
 }
 #album-edition {color: var(--pencil); font: 22px/1.3 var(--latin); margin-top: 5px}
 #album-message {font-size: 21px; line-height: 1.8; margin: 15px 0 21px; color: #344939}
-#listen-album {
+.listen {
   display: inline-flex;
   padding: 9px 17px;
   background: var(--ink);
@@ -101,6 +108,60 @@
   border-radius: 5px;
   font-size: 17px;
 }
+.listen::before {
+  content: "";
+  border-block: 5px solid transparent;
+  border-left: 8px solid;
+  margin-right: 3px;
+}
+.listen:hover {color: var(--print); background: #30614d}
+#apple-player {
+  position: relative;
+  border-top: 1px solid var(--rule);
+  scroll-margin-block: 12px;
+}
+.player-head, #expand-player {display: flex; align-items: center; gap: 10px}
+.player-head {padding: 5px 0; font-size: 16px}
+.listen-hint, #apple-player-status {margin-right: auto}
+.compact :is(.listen-hint, #apple-player-status),
+#apple-player-status:not([hidden]) + .listen-hint,
+#apple-player:not(.compact) :is(#player-art, #player-title) {display: none}
+#expand-player {flex: 1; min-width: 0; padding: 4px 0; justify-content: flex-start; text-align: left}
+#apple-player:not(.compact) #expand-player {flex: none; min-width: 44px}
+#player-art {object-fit: cover; transform: rotate(-3deg); border: 2px solid var(--print); box-shadow: 1px 2px 4px var(--shadow)}
+#player-title {font: 23px/1.2 NotebookLatin, var(--body); overflow: hidden; white-space: nowrap; text-overflow: ellipsis}
+#fold-label {flex: none; margin-left: auto; color: var(--pencil); font-size: 16px}
+#close-player {width: 44px; padding: 0; margin-right: -8px}
+#close-player svg {width: 19px; height: 19px}
+#player-body {position: relative; font-size: 16px; color: var(--pencil)}
+#apple-player-host iframe {display: block; width: 100%; border: 0; border-radius: 10px; background: var(--wash); color-scheme: light}
+#apple-player-status {color: var(--pencil)}
+#login-help {padding: 2px 0 6px}
+#login-help summary {width: fit-content; cursor: pointer; color: var(--ink); line-height: 44px}
+#login-help p {max-width: 36em; line-height: 1.65}
+.region-options {display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 10px 0}
+.region-options select {border: 1px solid var(--rule); border-radius: 6px; background: var(--print); min-height: 44px; padding: 5px}
+#retry-apple-player {position: absolute; right: 0; bottom: 6px; color: var(--pencil)}
+#login-help[open] + #retry-apple-player {display: none}
+/* Keep the same frame mounted as the reader moves between views. */
+#apple-player.compact {
+  position: fixed;
+  z-index: 3;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  width: min(350px, calc(100vw - 32px));
+  padding: 0 12px;
+  border: 0;
+  background: var(--print);
+  border-radius: 6px;
+  box-shadow: 1px 5px 18px var(--shade);
+}
+.compact #player-body {height: 0; overflow: hidden; visibility: hidden}
+html:has(#apple-player.compact) {scroll-padding-bottom: calc(85px + env(safe-area-inset-bottom))}
+body:has(#apple-player.compact) {padding-bottom: calc(96px + env(safe-area-inset-bottom))}
+.song-matches {width: 100%; line-height: 1.6}
+.song-matches:empty {display: none}
+.song-matches button {display: flex; max-width: 100%; text-align: left; overflow-wrap: anywhere}
 .track-guide {padding: 10px 0; border-top: 1px solid var(--rule); font-size: 16px; color: var(--pencil)}
 #track-list {padding: 0; margin: 0 0 13px; list-style: none; counter-reset: track}
 #track-list li {
@@ -117,9 +178,9 @@
   font-size: 16px;
   font-variant-numeric: tabular-nums;
 }
-#track-list a {flex: 1; justify-content: flex-start; padding-left: 0; line-height: 1.35; overflow-wrap: anywhere}
-#track-list [data-track="1524801587"] a {color: var(--red)}
-#track-list [data-track="1524801587"] a::before {
+.track-name {flex: 1; min-width: 0; justify-content: flex-start; text-align: left; padding-left: 0; line-height: 1.35; overflow-wrap: anywhere}
+#track-list :is([data-track="1524801587"], .on-deck) .track-name {color: var(--red)}
+#track-list [data-track="1524801587"] .track-name::before {
   content: "";
   width: 7px;
   height: 7px;
@@ -132,8 +193,9 @@
 .bookmark.saved svg {fill: var(--red); color: var(--red)}
 .bookmark[aria-busy=true] svg {visibility: hidden}
 .track-guide, #shelf {scroll-margin-top: 16px}
-#album-message a {
+#album-message button {
   display: inline;
+  min-height: auto;
   padding: 0;
   color: var(--red);
   text-decoration: underline;
@@ -146,7 +208,7 @@
   @media (hover: hover) and (pointer: fine) {
     .album-pick:hover .album-sleeve {transform: translateY(-4px) rotate(0)}
     .album-pick:hover .album-title {color: var(--red)}
-    #track-list a:hover {text-decoration: underline; text-underline-offset: 4px}
+    .track-name:hover {text-decoration: underline; text-underline-offset: 4px}
     #listen-album:hover {transform: translateY(-1px)}
   }
 }
@@ -198,8 +260,6 @@
 .metadata {margin: 6px 0; font-variant-numeric: tabular-nums; color: var(--pencil)}
 .story {white-space: pre-wrap; line-height: 1.8; font-size: 20px; margin: 15px 0}
 .listen-on {gap: 7px}
-.listen-on a {padding-inline: 10px; color: var(--ink)}
-.listen-on a:first-child {color: var(--red); background: #aa402410; box-shadow: inset 0 0 0 1px #9b382d42}
 .linked-photos, #photo-options {display: grid; grid-template-columns: repeat(auto-fill,minmax(100px,1fr)); gap: 14px}
 .linked-photos {padding: 20px 0; border-top: 1px dashed var(--rule)}
 .linked-photos a, #photo-options label {position: relative; background: var(--print); padding: 5px; box-shadow: 1px 2px 5px var(--shadow)}
@@ -239,7 +299,7 @@
   #album-message {font-size: 20px; line-height: 1.7; margin: 11px 0 16px}
   .album-nav {font-size: 16px}
   #track-list li::before {flex-basis: 30px}
-  #track-list a {font-size: 17px}
+  .track-name {font-size: 17px}
   :is(#browse, #count):not([hidden]) ~ #refresh span {display: none}
   .record-pick {padding: 16px 0; gap: 14px}
   .record-art {width: 31%}
@@ -252,7 +312,6 @@
   .record-info h2 {font-size: 34px}
   .record-info .artist {font-size: 21px}
   .listen-on {font-size: 16px; gap: 6px}
-  .listen-on a {padding-inline: 8px}
   #photo-options {grid-template-columns: repeat(3,minmax(0,1fr))}
   #pairing {gap: 10px}
   #pairing h2 {font-size: 21px}

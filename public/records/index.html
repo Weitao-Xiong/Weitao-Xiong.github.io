@@ -11,7 +11,7 @@
 <link rel="preload" as="image" href="../journal/tabs.webp">
 <link rel="stylesheet" href="../journal/base.css?v=2">
 <link rel="stylesheet" href="../journal/entries.css?v=1">
-<link rel="stylesheet" href="shelf.css?v=3">
+<link rel="stylesheet" href="shelf.css?v=4">
 </head>
 <body data-page="records">
 <main>
@@ -40,14 +40,8 @@
         <h1 id="album-heading" tabindex="-1" lang="en"></h1>
         <p id="album-edition" lang="en" hidden></p>
         <p id="album-message"></p>
-        <a id="listen-album" target="_blank" rel="noopener noreferrer">在 Apple Music 听 ↗</a>
+        <button class="listen" id="listen-album" aria-controls="apple-player" aria-expanded="false">试听这张</button>
       </div>
-    </div>
-    <p class="track-guide" id="track-guide">点歌名去听，点书签收藏。</p>
-    <ol id="track-list" aria-label="专辑曲目"></ol>
-    <div class="album-nav">
-      <button class="back-catalog">重新选一张</button>
-      <button class="next-album">下一张</button>
     </div>
   </section>
   <p id="status" role="status">正在整理唱片…</p>
@@ -60,6 +54,48 @@
     </section>
     <section id="listening" hidden aria-label="唱片手记"></section>
   </div>
+  <aside id="apple-player" aria-label="Apple Music 播放器" data-readable hidden>
+    <div class="player-head">
+      <span id="apple-player-status" role="status" hidden></span>
+      <span class="listen-hint">点「播放」在这儿听</span>
+      <button id="expand-player" aria-controls="player-body" aria-expanded="true">
+        <img id="player-art" alt="" width="36" height="36">
+        <span id="player-title"></span>
+        <span id="fold-label">收起</span>
+      </button>
+      <button id="close-player" aria-label="关闭播放器并停止播放">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div id="player-body">
+      <div id="apple-player-host"></div>
+      <details id="login-help">
+        <summary>登录与地区</summary>
+        <p>点播放器右上角的「登录」，用订阅了 Apple Music 的账号听整首。登录后如果仍在试听，选好账号地区再连接。</p>
+        <div class="region-options">
+          <select id="apple-account-region" aria-label="Apple Music 账号地区">
+            <option value="cn">中国大陆</option>
+            <option value="my">马来西亚</option>
+            <option value="us">美国</option>
+            <option value="hk">中国香港</option>
+            <option value="tw">中国台湾</option>
+            <option value="jp">日本</option>
+          </select>
+          <button class="paper-link" id="reconnect-apple-region">按此地区连接</button>
+        </div>
+      </details>
+      <button id="retry-apple-player" class="paper-link">重新连接</button>
+    </div>
+  </aside>
+  <div id="linked-photos" class="linked-photos" hidden></div>
+  <section id="album-tracks" aria-label="挑选歌曲" data-readable hidden>
+    <p class="track-guide" id="track-guide">点歌名试听，点书签收藏。</p>
+    <ol id="track-list" aria-label="专辑曲目"></ol>
+    <div class="album-nav">
+      <button class="back-catalog">重新选一张</button>
+      <button class="next-album">下一张</button>
+    </div>
+  </section>
   <div id="collection-head" class="row">
     <button id="browse" class="paper-link" hidden>从专辑里挑</button>
     <span id="count" hidden></span>
@@ -90,7 +126,7 @@
     </div>
     <label id="places-label" hidden>从足迹里选<select id="place"></select></label>
     <label>听到这首歌，想起了什么？<textarea id="note" name="note" maxlength="500" rows="3" placeholder="有些歌听到的时候，会想起某一个下午。"></textarea></label>
-    <label>音乐链接<input type="url" id="url" name="url" maxlength="2048" inputmode="url" placeholder="可留空，按歌名去音乐平台找" autocomplete="off"></label>
+    <label>音乐链接<input type="url" id="url" name="url" maxlength="2048" inputmode="url" placeholder="可贴 Apple Music 链接，或留空按歌名找" autocomplete="off"></label>
     <details id="photo-picker">
       <summary id="selection-label">给照片配歌</summary>
       <div id="photo-options"></div>
@@ -107,6 +143,7 @@
 <script src="../journal/session.js?v=1"></script>
 <script src="../journal/entries.js?v=2"></script>
 <script src="albums.js?v=1"></script>
-<script src="shelf.js?v=3"></script>
+<script src="listening.js?v=1"></script>
+<script src="shelf.js?v=4"></script>
 </body>
 </html>
