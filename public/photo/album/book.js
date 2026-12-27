@@ -175,8 +175,10 @@ let drawing = false;
 let detailMusic = null;
 const entryQuery = new URLSearchParams(location.search);
 const monthList = el('month-list');
+const monthPicker = el('month-picker');
 let selectedMonth = entryQuery.get('month');
-let monthsExpanded = false;
+let calendarMonth;
+let dayPhotos = null;
 let atlas;
 let activePlace = null;
 let draft = null;
@@ -229,7 +231,7 @@ function lockAlbum() {
 }
 
 document.addEventListener('contextmenu', event => {
-  if (!canEdit() && event.target.closest('.snapshot, .month, #image-view')) event.preventDefault();
+  if (!canEdit() && event.target.closest('.snapshot, .photo-day, #image-view')) event.preventDefault();
 });
 
 async function afterLogin() {
@@ -251,8 +253,10 @@ function setBusy(value, {reading = false} = {}) {
   el('refresh').setAttribute('aria-busy', String(value && reading));
   gallery.inert = value && !uploading;
   el('photo-filter').disabled = value;
+  monthPicker.disabled = value;
   for (const button of document.querySelectorAll('button:not(#gallery *)')) {
-    const available = uploading && ['close', 'prev', 'next', 'recover', 'retry-places', 'share'].includes(button.id);
+    const available = uploading && (button.classList.contains('photo-day') ||
+      ['close', 'prev', 'next', 'recover', 'retry-places', 'share'].includes(button.id));
     button.disabled = value && !available;
   }
   el('editor').inert = value;
@@ -519,7 +523,7 @@ async function loadImage(id, retry = 0) {
     img.src = print.url;
     await img.decode();
     if (!print.node.isConnected) return;
-    if (print.month && !print.month.url) print.month.image.src = print.url;
+    if (print.pin && !print.pin.url) print.pin.image.src = print.url;
     img.alt = print.note.textContent || '相册里的照片';
     if (current === id && viewer.open) showFullImage(print);
   } catch (reason) {
@@ -558,7 +562,7 @@ function fetchNearby() {
     nearby.unobserve(node);
     if (!node.isConnected || node.closest('[hidden]')) continue;
     activePrints++;
-    const request = node.classList.contains('month') ? loadMonthCover(node) : loadImage(node.dataset.id);
+    const request = node.classList.contains('photo-day') ? loadPin(node) : loadImage(node.dataset.id);
     request.finally(() => {
       activePrints--;
       fetchNearby();
@@ -616,7 +620,6 @@ function monthOf(photo) {
 
 function selectMonth(key) {
   selectedMonth = key;
-  monthsExpanded = false;
   if (pageName !== 'photo' || location.protocol === 'file:') return;
   const url = new URL(location.href);
   url.searchParams.delete('photo');
@@ -626,103 +629,170 @@ function selectMonth(key) {
 }
 
 function turnToMonth(key) {
-  const expanded = monthsExpanded;
+  if (!key || busy || key === selectedMonth) return;
+  const trigger = document.activeElement;
   selectMonth(key);
   render();
-  if (expanded) monthList.scrollIntoView({block: 'nearest'});
+  if (monthList.hidden) return;
+  if (trigger.hidden) monthPicker.focus({preventScroll: true});
+  if (!reducedMotion.matches) {
+    el('month-days').animate([{opacity: .6, transform: 'translateY(3px)'}, {opacity: 1, transform: 'none'}],
+      {duration: 150, easing: 'ease-out'});
+  }
 }
 
+el('calendar-tab').onclick = () => turnToMonth(calendarMonth);
 el('all-months').onclick = () => turnToMonth('all');
-el('more-months').onclick = () => {
-  monthsExpanded = !monthsExpanded;
-  render();
-};
+el('undated').onclick = () => turnToMonth('undated');
+monthPicker.onchange = () => turnToMonth(monthPicker.value);
+el('older-month').onclick = el('newer-month').onclick = event => turnToMonth(event.currentTarget.value);
 
-function makeMonth(id) {
+function makePin(id) {
   const button = document.createElement('button');
-  button.className = 'month';
+  button.className = 'photo-day';
   button.dataset.id = id;
-  button.setAttribute('aria-controls', 'gallery');
+  button.setAttribute('aria-haspopup', 'dialog');
+  const date = document.createElement('time');
+  const paper = document.createElement('span');
+  paper.className = 'calendar-print';
   const image = new Image();
   image.alt = '';
   image.decoding = 'async';
   image.draggable = false;
-  const label = document.createElement('span');
   const count = document.createElement('small');
-  button.append(image, label, count);
-  button.onclick = () => turnToMonth(button.dataset.month);
-  return {button, image, label, count};
+  paper.append(image, count);
+  button.append(date, paper);
+  return {button, image, date, count};
 }
 
-async function loadMonthCover(button) {
+async function loadPin(button) {
   const print = photosById.get(button.dataset.id);
-  const month = print.month;
-  // Visitors reuse the gallery preview. An editor needs only a preview for a closed month.
-  if (!albumStore.shared || !canEdit() || !print.node.hidden || print.file) {
+  const pin = print.pin;
+  // Reuse the gallery request. Calendar-only thumbnails never need an original.
+  if (!albumStore.shared || !canEdit() || print.file || queuedPrints.has(print.node)) {
     return loadImage(button.dataset.id);
   }
-  if (month.loading) return;
-  month.loading = true;
+  if (pin.loading || print.loading || print.url) return;
+  pin.loading = true;
   try {
     const file = await albumStore.request('photos/' + button.dataset.id + '/preview');
-    if (print.month !== month || print.url) return;
-    month.url = URL.createObjectURL(file);
-    month.image.src = month.url;
+    if (print.pin !== pin || print.url) return;
+    pin.url = URL.createObjectURL(file);
+    pin.image.src = pin.url;
   } catch {
-    // The month stays usable by date and count even when its cover is offline.
+    // The dated button can still open the photo and retry the full request.
   } finally {
-    month.loading = false;
+    pin.loading = false;
   }
 }
 
-function removeMonth(print) {
-  const month = print.month;
-  if (!month) return;
-  nearby.unobserve(month.button);
-  queuedPrints.delete(month.button);
-  month.button.remove();
-  if (month.url) URL.revokeObjectURL(month.url);
-  print.month = null;
+function removePin(print) {
+  const pin = print.pin;
+  if (!pin) return;
+  nearby.unobserve(pin.button);
+  queuedPrints.delete(pin.button);
+  pin.button.remove();
+  if (pin.url) URL.revokeObjectURL(pin.url);
+  print.pin = null;
+}
+
+function monthLabel(key) {
+  const [year, month] = key.split('-');
+  return year + '年' + Number(month) + '月';
+}
+
+function monthLink(button, key) {
+  button.hidden = !key;
+  if (!key) return;
+  button.value = key;
+  button.setAttribute('aria-label', '翻到' + monthLabel(key));
+  const [year, month] = key.split('-');
+  button.textContent = year === calendarMonth.slice(0, 4) ? Number(month) + '月' : year + '.' + month;
+}
+
+function renderCalendar(rows) {
+  const days = new Map();
+  for (const photo of rows) {
+    const day = Number(photo.date.slice(8));
+    if (!days.has(day)) days.set(day, []);
+    days.get(day).push(photo);
+  }
+  const grid = el('month-days');
+  const covers = new Set(Array.from(days.values(), group => group[0].id));
+  for (const button of grid.querySelectorAll('.photo-day')) {
+    if (!covers.has(button.dataset.id)) removePin(photosById.get(button.dataset.id));
+  }
+
+  // ISO dates are calendar days, even when the viewer is west of UTC.
+  const month = new Date(calendarMonth + '-01T00:00:00Z');
+  const offset = (month.getUTCDay() + 6) % 7;
+  month.setUTCMonth(month.getUTCMonth() + 1, 0);
+  const length = month.getUTCDate();
+  const cells = Math.ceil((offset + length) / 7) * 7;
+  const fragment = document.createDocumentFragment();
+  for (let index = 0; index < cells; index++) {
+    const day = index - offset + 1;
+    if (day < 1 || day > length) {
+      fragment.append(document.createElement('span'));
+      continue;
+    }
+    const group = days.get(day);
+    const date = calendarMonth + '-' + String(day).padStart(2, '0');
+    if (!group) {
+      const time = document.createElement('time');
+      time.dateTime = date;
+      time.textContent = day;
+      fragment.append(time);
+      continue;
+    }
+    const id = group[0].id;
+    const print = photosById.get(id);
+    print.pin ??= makePin(id);
+    const pin = print.pin;
+    pin.date.dateTime = date;
+    pin.date.textContent = day;
+    pin.count.hidden = group.length === 1;
+    pin.count.textContent = group.length;
+    pin.button.setAttribute('aria-label', formattedDate(date) + '，星期' + '一二三四五六日'[index % 7] +
+      '，' + group.length + ' 张照片');
+    pin.button.onclick = () => openPhoto(id, group);
+    if (!pin.image.hasAttribute('src') && print.url) pin.image.src = print.url;
+    if (!pin.image.hasAttribute('src')) nearby.observe(pin.button);
+    fragment.append(pin.button);
+  }
+  grid.replaceChildren(fragment);
 }
 
 function renderMonths(groups) {
   const keys = [...groups.keys()].filter(key => key !== 'undated').sort().reverse();
-  if (groups.has('undated')) keys.push('undated');
-  if (keys.length && selectedMonth && selectedMonth !== 'all' && !groups.has(selectedMonth)) {
-    selectMonth(keys[0]);
+  if (groups.size && selectedMonth && selectedMonth !== 'all' && !groups.has(selectedMonth)) {
+    selectMonth(keys[0] || 'undated');
   }
-  if (keys.length > 1 && !selectedMonth) selectedMonth = keys[0];
-  const show = keys.length > 1 && !picked;
-  monthList.hidden = el('all-months').hidden = !show;
-  el('more-months').hidden = !show || keys.length <= 3;
+  if (!selectedMonth) selectedMonth = keys[0];
+  const show = keys.length > 0 && !picked;
+  const index = keys.indexOf(selectedMonth);
+  const undated = groups.get('undated')?.length || 0;
+  el('calendar-tab').hidden = el('all-months').hidden = !show;
+  el('undated').hidden = !show || !undated;
+  monthList.hidden = !show || index < 0;
   if (!show) return;
 
-  el('all-months').textContent = '全部 ' + photos.length + ' 张';
+  if (index >= 0) calendarMonth = selectedMonth;
+  else if (!groups.has(calendarMonth)) calendarMonth = keys[0];
+  el('all-months').firstElementChild.textContent = photos.length;
+  el('undated').firstElementChild.textContent = undated;
+  el('calendar-tab').setAttribute('aria-pressed', String(index >= 0));
   el('all-months').setAttribute('aria-pressed', String(selectedMonth === 'all'));
-  el('more-months').setAttribute('aria-expanded', String(monthsExpanded));
-  el('more-months').textContent = monthsExpanded ? '收起月份' : '更多月份';
-  const covers = new Set(keys.map(key => groups.get(key)[0].id));
-  for (const button of [...monthList.children]) {
-    if (!covers.has(button.dataset.id)) removeMonth(photosById.get(button.dataset.id));
-  }
-  // Always leave the selected month in the short index, including older years.
-  const shortList = keys.slice(0, 3);
-  if (groups.has(selectedMonth) && !shortList.includes(selectedMonth)) shortList[2] = selectedMonth;
-  keys.forEach((key, index) => {
-    const rows = groups.get(key);
-    const print = photosById.get(rows[0].id);
-    const month = print.month ??= makeMonth(rows[0].id);
-    const {button, image, label, count} = month;
-    button.dataset.month = key;
-    button.setAttribute('aria-pressed', String(key === selectedMonth));
-    button.hidden = !monthsExpanded && !shortList.includes(key);
-    const [year, number] = key.split('-');
-    label.textContent = key === 'undated' ? '未填日期' : year + '年' + Number(number) + '月';
-    count.textContent = rows.length + ' 张';
-    if (monthList.children[index] !== button) monthList.insertBefore(button, monthList.children[index] || null);
-    if (!image.hasAttribute('src') && print.url) image.src = print.url;
-    if (!button.hidden && !image.hasAttribute('src')) nearby.observe(button);
-  });
+  el('undated').setAttribute('aria-pressed', String(selectedMonth === 'undated'));
+  if (monthList.hidden) return;
+
+  el('month-name').textContent = monthLabel(calendarMonth);
+  monthPicker.hidden = keys.length === 1;
+  monthPicker.replaceChildren(...keys.map(key => new Option(monthLabel(key) + ' · ' + groups.get(key).length + ' 张', key)));
+  monthPicker.value = calendarMonth;
+  monthLink(el('older-month'), keys[index + 1]);
+  monthLink(el('newer-month'), keys[index - 1]);
+  renderCalendar(groups.get(calendarMonth));
 }
 
 function resetSearch() {
@@ -795,7 +865,7 @@ el('photo-filter').oninput = () => {
 el('close-search').onclick = closeSearch;
 
 function removePrint(print) {
-  removeMonth(print);
+  removePin(print);
   queuedPrints.delete(print.node);
   nearby.unobserve(print.node);
   print.node.remove();
@@ -879,7 +949,7 @@ function render() {
   if (visiblePhotos.length > 1) tip = matchMedia('(pointer: coarse)').matches ?
     '点开一张，左右滑动翻看。' : '点开一张，用左右方向键翻看。';
   if (loose) tip = canEdit() && visiblePhotos.length ? '点开照片，可以补上地点。' : '';
-  if (searching || !monthList.hidden) tip = '';
+  if (searching || !el('calendar-tab').hidden) tip = '';
   if (arranging) tip = selected ? '再点一张，交换位置。点原图取消。' : '排版全部照片，依次点两张交换位置。';
   message('tip', tip);
   let halfRow = false;
@@ -1494,7 +1564,7 @@ function showSaved(items) {
   const saved = items[0].saved;
   const first = photosById.get(saved.id);
   el('transfer').hidden = false;
-  const undated = !monthList.hidden && items.every(item => !item.saved.date);
+  const undated = !el('undated').hidden && items.every(item => !item.saved.date);
   el('transfer-text').textContent = '已存入 ' + items.length + (undated ? ' 张 · 未填日期' : ' 张照片');
   if (first && (!first.node.hidden || view === 'all') && !viewer.open) {
     el('see-upload').hidden = false;
@@ -1586,6 +1656,7 @@ function upload(items, destination = null) {
       if (additions.length) photos = photos.concat(additions).sort((a, b) => a.position - b.position);
       render();
       if (viewer.open) {
+        if (dayPhotos) dayPhotos = visiblePhotos.filter(photo => photo.date === dayPhotos[0].date);
         if (visiblePhotos.some(photo => photo.id === current)) updateCounter();
         else viewer.close();
       }
@@ -1674,19 +1745,21 @@ async function showPhotoPlaces(id) {
 }
 
 function updateCounter() {
-  const index = visiblePhotos.findIndex(photo => photo.id === current);
-  el('counter').textContent = (index + 1) + ' / ' + visiblePhotos.length;
-  el('prev').hidden = el('next').hidden = visiblePhotos.length < 2;
+  const items = dayPhotos || visiblePhotos;
+  const index = items.findIndex(photo => photo.id === current);
+  el('counter').textContent = (index + 1) + ' / ' + items.length;
+  el('prev').hidden = el('next').hidden = items.length < 2;
   return index;
 }
 
 const imageView = el('image-view');
 function showNeighbors() {
-  const index = visiblePhotos.findIndex(photo => photo.id === current);
+  const items = dayPhotos || visiblePhotos;
+  const index = items.findIndex(photo => photo.id === current);
   for (const [element, direction] of [[el('before-photo'), -1], [el('after-photo'), 1]]) {
-    const photo = visiblePhotos[(index + direction + visiblePhotos.length) % visiblePhotos.length];
+    const photo = items[(index + direction + items.length) % items.length];
     const print = photosById.get(photo?.id);
-    if (visiblePhotos.length < 2 || !print?.url || print.loading) element.removeAttribute('src');
+    if (items.length < 2 || !print?.url || print.loading) element.removeAttribute('src');
     else if (element.src !== print.url) element.src = print.url;
   }
 }
@@ -1700,13 +1773,14 @@ function clearFullImage() {
 }
 
 function showFullImage(print) {
-  const photo = visiblePhotos.find(photo => photo.id === current);
+  const items = dayPhotos || visiblePhotos;
+  const photo = items.find(photo => photo.id === current);
   imageView.setAttribute('aria-busy', 'false');
   full.src = print.url;
   if (!photoStrip.classList.contains('paging')) {
     photoStrip.classList.toggle('portrait', print.img.naturalHeight > print.img.naturalWidth);
   }
-  photoStrip.classList.toggle('paging', visiblePhotos.length > 1);
+  photoStrip.classList.toggle('paging', items.length > 1);
   showNeighbors();
   if (!canEdit()) return;
   const name = photoName(photo, print.file);
@@ -1731,14 +1805,18 @@ function showFullImage(print) {
   };
 }
 
-function openPhoto(id) {
-  if (!viewer.open) detailPlaces = null;
+function openPhoto(id, day = null) {
+  if (!viewer.open) {
+    detailPlaces = null;
+    dayPhotos = day;
+  }
   current = id;
+  const items = dayPhotos || visiblePhotos;
   const index = updateCounter();
-  const photo = visiblePhotos[index];
+  const photo = items[index];
   const print = photosById.get(id);
   showPart('detail');
-  el('close').textContent = view === 'map' ? '回到地点' : '回到相册';
+  el('close').textContent = dayPhotos ? '回到月历' : view === 'map' ? '回到地点' : '回到相册';
   el('pin-this').hidden = view === 'map';
   showPhotoPlaces(id);
   showPhotoMusic(id);
@@ -1757,9 +1835,9 @@ function openPhoto(id) {
   }
   if (!viewer.open) viewer.showModal();
   viewer.scrollTop = 0;
-  if (!navigator.connection?.saveData && visiblePhotos.length > 1) {
-    loadImage(visiblePhotos[(index + 1) % visiblePhotos.length].id);
-    loadImage(visiblePhotos.at(index - 1).id);
+  if (!navigator.connection?.saveData && items.length > 1) {
+    loadImage(items[(index + 1) % items.length].id);
+    loadImage(items.at(index - 1).id);
   }
 }
 
@@ -1779,11 +1857,12 @@ function settlePhotos(offset, speed = 0) {
   ], {duration, easing: 'cubic-bezier(.2,.75,.22,1)'});
 }
 function step(direction, offset = 0, speed = 0) {
-  if (visiblePhotos.length < 2 || !viewer.open || el('detail').hidden) return;
+  const items = dayPhotos || visiblePhotos;
+  if (items.length < 2 || !viewer.open || el('detail').hidden) return;
   const distance = swipe?.distance ?? imageView.clientWidth + 12;
   swipe = null;
-  const i = visiblePhotos.findIndex(photo => photo.id === current);
-  openPhoto(visiblePhotos[(i + direction + visiblePhotos.length) % visiblePhotos.length].id);
+  const i = items.findIndex(photo => photo.id === current);
+  openPhoto(items[(i + direction + items.length) % items.length].id);
   settlePhotos(direction * distance + offset, speed);
 }
 
@@ -1799,7 +1878,7 @@ function cancelSwipe(event) {
 }
 imageView.onpointerdown = event => {
   if (!event.isPrimary) return cancelSwipe();
-  if (event.button || visiblePhotos.length < 2 || el('detail').hidden) return;
+  if (event.button || (dayPhotos || visiblePhotos).length < 2 || el('detail').hidden) return;
   const transform = getComputedStyle(photoStrip).transform;
   const start = transform === 'none' ? 0 : new DOMMatrixReadOnly(transform).m41;
   swipe = {
@@ -1871,11 +1950,15 @@ el('editor').onsubmit = event => {
       Object.assign(photo, await albumStore.update(current, changes));
       if (changes.date !== undefined && view === 'all' && !searching && selectedMonth !== 'all') {
         // Keep a previously ungrouped batch together while its first dates are filled in.
-        selectMonth(monthList.hidden ? 'all' : monthOf(photo));
+        selectMonth(el('calendar-tab').hidden ? 'all' : monthOf(photo));
       }
     }
     render();
     viewer.close();
+    if (changes.date && !monthList.hidden) {
+      const day = monthList.querySelector('time[datetime="' + changes.date + '"]');
+      day?.closest('button')?.scrollIntoView({block: 'nearest'});
+    }
   }, null, {submit: el('editor').querySelector('[type=submit]')});
 };
 el('remove-photo').onclick = el('remove').onclick = event => {
@@ -1894,6 +1977,7 @@ el('delete').onclick = () => run(async () => {
 viewer.onclose = () => {
   if (viewer.open) return;
   current = null;
+  dayPhotos = null;
   detailPlaces = null;
   detailMusic = null;
   resetSwipe();

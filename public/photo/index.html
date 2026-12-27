@@ -11,7 +11,7 @@
 <link rel="icon" href="data:,">
 <link rel="preload" as="image" href="../journal/tabs.webp">
 <link rel="stylesheet" href="../journal/base.css?v=3">
-<link rel="stylesheet" href="../photo/album/book.css?v=2">
+<link rel="stylesheet" href="../photo/album/book.css?v=3">
 <link rel="stylesheet" href="../photo/map/leaflet/leaflet.css">
 <link rel="stylesheet" href="../photo/map/album.css?v=6">
 </head>
@@ -71,11 +71,25 @@
     <p id="matches-note" role="status" hidden></p>
     <div class="album-filters">
       <p id="tip" hidden></p>
-      <button id="all-months" aria-pressed="false" aria-controls="gallery" hidden>全部照片</button>
-      <button id="more-months" aria-expanded="false" aria-controls="month-list" hidden>更多月份</button>
+      <button id="calendar-tab" aria-pressed="false" aria-controls="month-list gallery" hidden>月历</button>
+      <button id="all-months" aria-pressed="false" aria-controls="gallery" hidden>全部 <span></span></button>
+      <button id="undated" aria-pressed="false" aria-controls="gallery" hidden>未填日期 <span></span></button>
       <button id="loose-tab" aria-pressed="false">未标地点</button>
     </div>
-    <div id="month-list" role="group" aria-label="按拍摄月份翻看" hidden></div>
+    <section id="month-list" aria-label="照片月历" hidden>
+      <div class="calendar-head">
+        <button id="older-month" aria-controls="month-days gallery" hidden></button>
+        <div class="month-title">
+          <h2 id="month-name" aria-live="polite"></h2>
+          <select id="month-picker" aria-label="选择有照片的月份" aria-controls="month-days gallery"></select>
+        </div>
+        <button id="newer-month" aria-controls="month-days gallery" hidden></button>
+      </div>
+      <div class="weekdays" aria-hidden="true">
+        <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+      </div>
+      <div id="month-days" role="group" aria-labelledby="month-name"></div>
+    </section>
     <p class="blank-page" id="loose-empty" hidden>每张照片都有地点啦。</p>
   </section>
   <section id="footprints" aria-label="足迹地图" hidden>
@@ -245,6 +259,6 @@
   <p id="edit-error" role="alert" hidden></p>
 </dialog>
 <script src="../journal/session.js?v=2"></script>
-<script src="../photo/album/book.js?v=4"></script>
+<script src="../photo/album/book.js?v=5"></script>
 </body>
 </html>
