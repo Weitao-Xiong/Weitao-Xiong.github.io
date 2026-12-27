@@ -108,6 +108,8 @@ footer{border-top:1px solid var(--rule);padding-top:12px;color:var(--pencil)}
 #recover,#import-local{margin:8px auto 0;display:flex}
 html:has(dialog[open]){overflow:hidden}
 html{scrollbar-gutter:stable}
+html:has(body.has-music-window) {scroll-padding-bottom: calc(115px + env(safe-area-inset-bottom))}
+body.has-music-window {padding-bottom: calc(124px + env(safe-area-inset-bottom))}
 dialog{width:min(93%,650px);padding:20px 28px;max-height:93vh;max-height:93dvh;overscroll-behavior:contain}
 dialog::backdrop{background:var(--overlay)}
 dialog {border-radius: 12px; box-shadow: 0 1px 2px #2a120d28, 0 16px 56px #0d1b1761}

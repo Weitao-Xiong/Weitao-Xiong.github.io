@@ -115,23 +115,32 @@
   margin-right: 3px;
 }
 .listen:hover {color: var(--print); background: #30614d}
-#apple-player {
-  position: relative;
-  border-top: 1px solid var(--rule);
-  scroll-margin-block: 12px;
-}
-.player-head, #expand-player {display: flex; align-items: center; gap: 10px}
+#album-player-dock {border-top: 1px solid var(--rule)}
+#apple-player {color: var(--ink); scroll-margin-block: 12px}
+#apple-player.docked {position: absolute; z-index: 2}
+.player-head, #player-drag {display: flex; align-items: center; gap: 10px}
 .player-head {padding: 5px 0; font-size: 16px}
 .listen-hint, #apple-player-status {margin-right: auto}
 .compact :is(.listen-hint, #apple-player-status),
 #apple-player-status:not([hidden]) + .listen-hint,
-#apple-player:not(.compact) :is(#player-art, #player-title) {display: none}
-#expand-player {flex: 1; min-width: 0; padding: 4px 0; justify-content: flex-start; text-align: left}
-#apple-player:not(.compact) #expand-player {flex: none; min-width: 44px}
+#apple-player:not(.compact) #player-drag {display: none}
+#player-drag {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 0;
+  justify-content: flex-start;
+  text-align: left;
+  cursor: grab;
+  touch-action: none;
+  transform: none;
+}
+.dragging #player-drag {cursor: grabbing}
+#expand-player {flex: none; min-width: 44px; padding: 4px 0}
 #player-art {object-fit: cover; transform: rotate(-3deg); border: 2px solid var(--print); box-shadow: 1px 2px 4px var(--shadow)}
 #player-title {font: 23px/1.2 NotebookLatin, var(--body); overflow: hidden; white-space: nowrap; text-overflow: ellipsis}
-#fold-label {flex: none; margin-left: auto; color: var(--pencil); font-size: 16px}
-#close-player {width: 44px; padding: 0; margin-right: -8px}
+#player-title small {display: block; font-size: 16px; color: var(--pencil); overflow: hidden; text-overflow: ellipsis}
+#fold-label {color: var(--pencil); font-size: 16px}
+#close-player {flex: none; width: 44px; padding: 0; margin-right: -8px}
 #close-player svg {width: 19px; height: 19px}
 #player-body {position: relative; font-size: 16px; color: var(--pencil)}
 #apple-player-host iframe {display: block; width: 100%; border: 0; border-radius: 10px; background: var(--wash); color-scheme: light}
@@ -143,22 +152,27 @@
 .region-options select {border: 1px solid var(--rule); border-radius: 6px; background: var(--print); min-height: 44px; padding: 5px}
 #retry-apple-player {position: absolute; right: 0; bottom: 6px; color: var(--pencil)}
 #login-help[open] + #retry-apple-player {display: none}
-/* Keep the same frame mounted as the reader moves between views. */
-#apple-player.compact {
+#apple-player:not(.docked) {
   position: fixed;
   z-index: 3;
   right: max(16px, env(safe-area-inset-right));
   bottom: max(12px, env(safe-area-inset-bottom));
-  width: min(350px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  width: min(380px, calc(100vw - 32px));
   padding: 0 12px;
-  border: 0;
-  background: var(--print);
+  background: var(--grain), var(--print);
+  background-blend-mode: soft-light;
   border-radius: 6px;
   box-shadow: 1px 5px 18px var(--shade);
 }
-.compact #player-body {height: 0; overflow: hidden; visibility: hidden}
-html:has(#apple-player.compact) {scroll-padding-bottom: calc(85px + env(safe-area-inset-bottom))}
-body:has(#apple-player.compact) {padding-bottom: calc(96px + env(safe-area-inset-bottom))}
+#apple-player:not(.docked) #player-body {min-height: 0; overflow: auto; overscroll-behavior: contain}
+#apple-player.compact {width: min(300px, calc(100vw - 32px))}
+#apple-player.compact #player-body {height: 0; overflow: clip}
+#apple-player.covered {opacity: 0; pointer-events: none}
+#journal-page {position: fixed; inset: 0; width: 100%; height: 100%; border: 0}
+html:has(#journal-page) {overflow: hidden; scrollbar-gutter: auto}
+body:has(#journal-page) {padding: 0}
 .song-matches {width: 100%; line-height: 1.6}
 .song-matches:empty {display: none}
 .song-matches button {display: flex; max-width: 100%; text-align: left; overflow-wrap: anywhere}

@@ -183,12 +183,22 @@ views.addEventListener('click', event => {
 });
 window.addEventListener('pageshow', () => { delete views.dataset.destination; });
 
+// Connect the same-origin reader before photos and map tiles finish loading.
+const journalFrame = window.frameElement?.id === 'journal-page' ? window.frameElement : null;
+journalFrame?.dispatchEvent(new Event('journal-ready'));
+
 const unlock = el('unlock');
 const password = el('password');
 const confirmUnlock = el('confirm-unlock');
 
 function sessionExpiry(token) {
   return /^\d{13}\.[a-f0-9]{64}$/.test(token) ? Number(token.split('.')[0]) : 0;
+}
+
+function storedSession() {
+  let token = '';
+  try { token = sessionStorage.getItem(sessionName) || ''; } catch {}
+  return sessionExpiry(token) > Date.now() ? token : '';
 }
 
 function setSession(token) {
@@ -253,8 +263,7 @@ function message(id, text) {
 async function restoreSession() {
   if (albumStore.shared) {
     try { localStorage.removeItem('christmas.memories.' + ALBUM_API_BASE); } catch {}
-    try { editorToken = sessionStorage.getItem(sessionName) || ''; } catch {}
-    if (sessionExpiry(editorToken) <= Date.now()) editorToken = '';
+    editorToken = storedSession();
     if (editorToken && navigator.onLine) {
       // Retain offline staging during a network outage. The server checks every original and write.
       setBusy(true, {reading: true});

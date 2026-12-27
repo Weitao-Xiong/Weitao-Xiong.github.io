@@ -3,6 +3,8 @@
 const player = el('apple-player');
 const playerHost = el('apple-player-host');
 const playerRegion = el('apple-account-region');
+const shelfPage = document.querySelector('main');
+const musicWindow = createMusicWindow(player, el('album-player-dock'), shelfPage);
 const regionKey = 'winter-post.apple-region';
 let activeItem;
 let currentView = '';
@@ -61,25 +63,27 @@ function updatePlayerControls() {
 }
 
 function syncPlayer(view) {
-  if (view !== currentView) {
+  if (view === null || view !== currentView) {
     currentView = view;
     searchRequest?.abort();
-    if (!player.hidden) player.classList.toggle('compact', view !== activeItem.view);
+    if (activeItem) musicWindow.show(view === activeItem.view ? 'docked' : 'compact');
   }
   updatePlayerControls();
+  musicWindow.layout();
 }
 
 function focusPlayer() {
-  player.classList.remove('compact');
+  musicWindow.show(shelfPage.hidden ? 'floating' : 'docked');
   updatePlayerControls();
   el('expand-player').focus({preventScroll: true});
+  if (shelfPage.hidden) return;
   const block = player.offsetHeight + 24 > window.innerHeight ? 'start' : 'nearest';
   player.scrollIntoView({block, behavior: quietMotion.matches ? 'instant' : 'smooth'});
 }
 
 function collapsePlayer() {
   if (player.hidden || player.classList.contains('compact')) return false;
-  player.classList.add('compact');
+  musicWindow.show('compact');
   updatePlayerControls();
   el('expand-player').focus({preventScroll: true});
   return true;
@@ -122,31 +126,36 @@ function loadEmbed() {
 function openPlayer(item, control) {
   const same = activeItem?.path === item.path && activeItem.trackId === item.trackId;
   playerOpener = control;
-  player.hidden = false;
   if (!same || !playerHost.firstElementChild) {
     activeItem = item;
-    el('player-title').textContent = item.title;
+    const [title, credit] = item.title.split(/\s+(?=\(feat\. )/i, 2);
+    el('player-title').textContent = title;
+    if (credit) el('player-title').append(node('small', ' ' + credit));
+    el('player-drag').setAttribute('aria-label', item.title + '，展开播放器');
     el('player-art').src = item.cover || 'case.webp';
     el('login-help').open = false;
     playerRegion.value = storefront;
     loadEmbed();
   }
   activeItem.view = currentView;
+  activeItem.url = location.href;
   focusPlayer();
 }
 
 el('expand-player').onclick = () => {
   if (!collapsePlayer()) focusPlayer();
 };
+el('player-drag').onclick = event => {
+  if (!event.defaultPrevented) focusPlayer();
+};
 el('close-player').onclick = () => {
   clearTimeout(connectionTimer);
   playerHost.replaceChildren();
-  player.hidden = true;
-  player.classList.remove('compact');
+  musicWindow.show(null);
   activeItem = null;
   updatePlayerControls();
   const fallback = currentAlbum ? el('listen-album') : el('shelf-title');
-  const target = playerOpener?.getClientRects().length ? playerOpener : fallback;
+  const target = el('journal-page') || (playerOpener?.getClientRects().length ? playerOpener : fallback);
   target.focus({preventScroll: true});
   playerOpener = null;
 };

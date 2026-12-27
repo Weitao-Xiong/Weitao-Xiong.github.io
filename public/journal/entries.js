@@ -178,6 +178,7 @@ async function changeEntry(method, data, entry = editingEntry, submit = el('save
       contextPlace = null;
       query.delete('place');
       history.replaceState(null, '', location.pathname);
+      journalFrame?.dispatchEvent(new Event('journal-location'));
     }
     page.changed(saved, entry);
     paint();

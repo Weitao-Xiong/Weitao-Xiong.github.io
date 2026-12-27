@@ -7,7 +7,7 @@ const exile = {
 const inks = ['#994334', '#416253', '#386275', '#7b4e59', '#9a5828'];
 const shelf = el('shelf');
 const listening = el('listening');
-const photoId = query.get('photo');
+let photoId = query.get('photo');
 let selectedSong = query.get('song');
 let photos;
 let selectedPhotos;
@@ -112,6 +112,7 @@ function syncBookmarks() {
 }
 
 function showPage() {
+  if (shelfPage.hidden) return;
   const readingSong = !!selectedSong;
   const contextual = !!photoId || !!query.get('place');
   const showCollection = !readingSong && !currentAlbum;
@@ -176,20 +177,23 @@ for (const back of document.querySelectorAll('.back-catalog')) back.onclick = re
 for (const next of document.querySelectorAll('.next-album')) {
   next.onclick = () => chooseAlbum(albums[(albums.indexOf(currentAlbum) + 1) % albums.length]);
 }
-window.addEventListener('popstate', () => {
+function showShelfRoute() {
   const params = new URLSearchParams(location.search);
   const previous = currentAlbum;
   const album = albums.find(item => item.key === params.get('album'));
+  const sameContext = query.get('place') === params.get('place') && photoId === params.get('photo');
   for (const key of [...query.keys()]) query.delete(key);
   for (const [key, value] of params) query.set(key, value);
+  photoId = params.get('photo');
   selectedSong = params.get('song');
   contextPlace = places.find(place => place.id === params.get('place'));
-  if (previous) browsing = true;
+  browsing = sameContext && (browsing || !!previous);
   displayAlbum(album);
   if (loaded) paint();
   if (album) el('album-heading').focus({preventScroll: true});
-  else if (previous) catalog.querySelector('[data-album="' + previous.key + '"]').focus({preventScroll: true});
-});
+  else if (previous && !catalog.hidden) catalog.querySelector('[data-album="' + previous.key + '"]').focus({preventScroll: true});
+  else el('shelf-title').focus({preventScroll: true});
+}
 
 function visit(target) {
   target.focus({preventScroll: true});
@@ -205,7 +209,7 @@ el('browse').onclick = () => {
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return;
   if (collapsePlayer()) return;
-  if (currentAlbum) returnToCatalog();
+  if (currentAlbum && !shelfPage.hidden) returnToCatalog();
 });
 
 function photoList() {
